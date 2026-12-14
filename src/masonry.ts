@@ -66,6 +66,36 @@ export function columnsFor(width: number, minWidth: number, gap: number) {
   return Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
 }
 
+/** Each card's lane and size by its key, for the feed's next list. */
+export type Placement = { lanes: number; cards: Map<unknown, { lane: number; size: number }> }
+
+export function placementOf(v: Virtualizer, lanes: number): Placement {
+  const cards = new Map<unknown, { lane: number; size: number }>()
+  for (const m of v.measurementsCache) if (m && m.key !== undefined && v.itemSizeCache?.has(m.key)) cards.set(m.key, { lane: m.lane, size: m.size })
+  return { lanes, cards }
+}
+
+/**
+ * Back on a feed X makes a new list, with the sizes it kept from a single column, and gives
+ * each card the shortest lane again: the cards land in other columns than the user left them.
+ * The lanes and sizes they had are handed back; X keeps a card's lane once it has one. A size
+ * only once per card (`done`), as X measures the card again. Returns whether anything changed.
+ */
+export function seedPlacement(v: Virtualizer, saved: Placement | undefined, lanes: number, done: Set<unknown>) {
+  if (!saved || saved.lanes !== lanes || !v.laneAssignments || !v.itemSizeCache) return false
+  let changed = false
+  v.measurementsCache.forEach((m, index) => {
+    const card = m && saved.cards.get(m.key)
+    if (!card) return
+    if (v.laneAssignments!.get(index) !== card.lane) v.laneAssignments!.set(index, card.lane), (changed = true)
+    if (done.has(m.key)) return
+    done.add(m.key)
+    if (v.itemSizeCache!.get(m.key) !== card.size) v.itemSizeCache!.set(m.key, card.size), (changed = true)
+  })
+  if (changed) v.itemSizeCacheVersion = (v.itemSizeCacheVersion ?? 0) + 1
+  return changed
+}
+
 /**
  * How far the longest lane runs past the shortest one, in px. X asks for more posts when the
  * page nears the list's end, which is the longest lane's: the short lanes show blank till then.
@@ -110,8 +140,13 @@ export function keepLanes(v: Virtualizer, changed: () => void, overhang: (px: nu
 
 export function installMasonry(store: Store) {
   let broken = false
-  let active: { ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number } | null = null
+  let active: {
+    ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number
+    path: string; restoreUntil: number; restored: Set<unknown> // the cards placed as the user left the feed
+  } | null = null
+  const placements = new Map<string, Placement>() // by feed path, while the page lives
   const setters = new WeakMap<Virtualizer, ReturnType<typeof keepLanes>>()
+  const placed = new WeakSet<Virtualizer>() // the lists that were given their last placement
   let queued = false
   let last: Lanes = null // the lanes of the last feed, for the next list X makes
 
@@ -119,6 +154,12 @@ export function installMasonry(store: Store) {
   const placeItems = () => {
     queued = false
     if (!active) return
+    if (Date.now() < active.restoreUntil) {
+      // X renders the list again with the lanes; this runs again then.
+      if (seedPlacement(active.v, placements.get(active.path), active.lanes, active.restored)) return active.v.notify?.(false)
+    } else if (active.lanes > 1 && !document.documentElement.classList.contains('xnote-sheet') && pagePath() === active.path) {
+      placements.set(active.path, placementOf(active.v, active.lanes))
+    }
     for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) {
       const lane = String(active.v.measurementsCache[Number(li.dataset.index)]?.lane ?? 0)
       if (li.style.getPropertyValue('--xnote-lane') !== lane) li.style.setProperty('--xnote-lane', lane)
@@ -145,7 +186,10 @@ export function installMasonry(store: Store) {
     }
   }
   addEventListener('scroll', () => requestAnimationFrame(findAt), { passive: true })
-  for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart']) addEventListener(type, () => void (hold = 0), { passive: true })
+  for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart']) addEventListener(type, () => {
+    hold = 0
+    if (active) active.restoreUntil = 0
+  }, { passive: true })
   // The cards settle as X measures their new heights, some seconds later: keep the post in place until the user moves the page.
   const keepAt = () => {
     if (!active || !at || Date.now() > hold) return
@@ -224,7 +268,9 @@ export function installMasonry(store: Store) {
       const value = `${px}px`
       if (active?.v === v && active.ul.style.getPropertyValue('--xnote-overhang') !== value) active.ul.style.setProperty('--xnote-overhang', value)
     }))
-    active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1 }
+    const restoring = !placed.has(v)
+    placed.add(v)
+    active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1, path: pagePath(), restoreUntil: restoring ? Date.now() + 10000 : 0, restored: new Set() }
     ul.classList.add('xnote-grid')
     items.observe(ul, { childList: true, subtree: true, attributeFilter: ['data-index'] })
     resizes.observe(ul)

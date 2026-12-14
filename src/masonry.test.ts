@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { columnsFor, keepLanes, laneOverhang, restoredLanes } from './masonry.ts'
+import { columnsFor, keepLanes, laneOverhang, placementOf, restoredLanes, seedPlacement } from './masonry.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Virtualizer } from './x.ts'
 
@@ -85,4 +85,25 @@ test('a list of a masonry feed gets the last lanes from the start', () => {
   assert.equal(restoredLanes({ lanes: 1 }, want).lanes, 3) // a list built again without sizes
   assert.equal(restoredLanes({ lanes: 2 }, want).lanes, 2) // lanes of X's own stay
   assert.equal(restoredLanes(back, null), back)
+})
+
+test('a new list of a feed gets the lanes and sizes the cards had', () => {
+  const old = {
+    measurementsCache: [{ key: 'a', lane: 0, size: 300, start: 0 }, { key: 'b', lane: 1, size: 500, start: 0 }, { key: 'c', lane: 1, size: 90, start: 0 }],
+    itemSizeCache: new Map([['a', 300], ['b', 500]]), // c was never measured
+  } as never
+  const saved = placementOf(old, 2)
+  assert.deepEqual([...saved.cards.keys()], ['a', 'b'])
+  const v = {
+    measurementsCache: [{ key: 'a', lane: 0, size: 250, start: 0 }, { key: 'b', lane: 0, size: 400, start: 0 }],
+    laneAssignments: new Map([[0, 0], [1, 0]]), itemSizeCache: new Map([['a', 250], ['b', 400]]), itemSizeCacheVersion: 4,
+  }
+  const done = new Set()
+  assert.equal(seedPlacement(v as never, saved, 2, done), true)
+  assert.deepEqual([...v.laneAssignments], [[0, 0], [1, 1]])
+  assert.equal(v.itemSizeCache.get('b'), 500)
+  assert.equal(v.itemSizeCacheVersion, 5)
+  v.itemSizeCache.set('b', 520) // X measured it again: that size stays
+  assert.equal(seedPlacement(v as never, saved, 2, done), false)
+  assert.equal(seedPlacement(v as never, saved, 3, new Set()), false) // other lanes: nothing to hand back
 })
