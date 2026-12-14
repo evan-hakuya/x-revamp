@@ -91,12 +91,15 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 html.xnote-sheet main .xnote-collapsed { max-height: var(--xnote-collapsed) !important; overflow: hidden !important; }
 .xnote-show-more { display: block; align-self: flex-start; margin: 4px 0 0; padding: 0; border: 0; background: none; color: rgb(29, 155, 240); font: inherit; font-size: 15px; text-align: start; cursor: pointer; }
 .xnote-show-more:hover { text-decoration: underline; }
-/* The post page: only <main>, the popup's side column, at the right of the hole. */
-html.xnote-sheet ${PAGE} { max-width: none !important; }
-html.xnote-sheet ${PAGE} > div, html.xnote-sheet :has(> main) { display: block !important; }
-html.xnote-sheet ${PAGE} > div > :first-child { position: fixed !important; visibility: hidden; }
-html.xnote-sheet :has(> main) > aside { display: none !important; }
-html.xnote-sheet main {
+/* The post page: only <main>, the popup's side column, at the right of the hole. X keeps the feed
+   until the post page has loaded, then saves the feed's sizes and place for the way back: the
+   feed keeps its width till then, unseen, or it is saved in a 350px column. */
+html.xnote-sheet:has(.xnote-sheet-feed) main { visibility: hidden; }
+html.xnote-sheet:not(:has(.xnote-sheet-feed)) ${PAGE} { max-width: none !important; }
+html.xnote-sheet:not(:has(.xnote-sheet-feed)) ${PAGE} > div, html.xnote-sheet:not(:has(.xnote-sheet-feed)) :has(> main) { display: block !important; }
+html.xnote-sheet:not(:has(.xnote-sheet-feed)) ${PAGE} > div > :first-child { position: fixed !important; visibility: hidden; }
+html.xnote-sheet:not(:has(.xnote-sheet-feed)) :has(> main) > aside { display: none !important; }
+html.xnote-sheet:not(:has(.xnote-sheet-feed)) main {
   --x-timeline-max-width: ${POP.side}px;
   width: ${POP.side}px !important;
   max-width: ${POP.side}px !important;
@@ -333,6 +336,9 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     const lines = cardText && lineHeight > 0 ? Math.max(1, Math.round(cardText.offsetHeight / lineHeight)) : 3
     const card = { href: post.getAttribute('data-href'), top: post.getBoundingClientRect().top }
     sheet = { backdrop, cover, from: location.pathname, top: scrollY, card, opened: Date.now(), shown: false, trail: [], lines, toc }
+    // Gone with the feed when X swaps in the post page (see CSS).
+    for (const list of document.querySelectorAll('.xnote-sheet-feed')) list.classList.remove('xnote-sheet-feed')
+    post.closest('main ul')?.classList.add('xnote-sheet-feed')
     setCover(post)
     // At the end of <body>: X's menus and dialogs come later and sit above; lookups find the real page first.
     document.body.append(backdrop, cover)
@@ -347,6 +353,7 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
   const closeSheet = (closing: Sheet) => {
     closing.closing = true
     root.classList.remove('xnote-sheet')
+    for (const list of document.querySelectorAll('.xnote-sheet-feed')) list.classList.remove('xnote-sheet-feed')
     closing.cover.remove()
     const drop = () => {
       closing.backdrop.remove()
@@ -385,9 +392,8 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
         } else still++
       } else if (!href && isReadingPositionReady(closing.top)) still++
       else if (Math.abs(scrollY - closing.top) > 2) scrollTo(0, closing.top) // brings the card's part of the feed in
-      // X lays the cards out again for a second or two, longer after a long reply list, and in
-      // lanes its own scroll fixes throw the page far off: half a second still, six at most.
-      if (!shown && (still > 30 || time > 6000)) closing.backdrop.remove()
+      // X lays the cards out again a few times in the first second: a third of a second still.
+      if (!shown && (still > 20 || time > 2500)) closing.backdrop.remove()
       requestAnimationFrame(reveal)
     }
     requestAnimationFrame(reveal)

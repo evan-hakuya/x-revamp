@@ -206,6 +206,7 @@ export function installMasonry(store: Store) {
 
   const fit = () => {
     if (!active) return
+    if (pagePath() !== active.path) return // on the way to another page: see sync
     const { cardMinWidth, cardGap } = store.get()
     if (width && active.ul.clientWidth !== width && at && Date.now() > hold) {
       hold = Date.now() + 10000
@@ -250,6 +251,10 @@ export function installMasonry(store: Store) {
     // A layer above the feed, or xnote's popup of a post: X keeps the feed mounted behind it, so
     // its lanes stay; one lane meanwhile would size every card again and lose the place on return.
     if (kind === 'keep' || root.classList.contains('xnote-sheet')) return
+    // On the way to another page X keeps the feed until that page has loaded, then saves the feed's
+    // sizes and scroll position for the way back. Turned to one lane or narrowed meanwhile, the
+    // feed would be saved in one lane, and coming back X scrolls to that lane's place, far off.
+    if (active && values.enabled && pagePath() !== active.path && active.ul.isConnected) return
     root.style.setProperty('--xnote-gap', `${values.cardGap}px`)
     root.style.setProperty('--xnote-card-min', `${values.cardMinWidth}px`)
     const wanted = values.enabled && kind !== null && values[switchFor[kind]]
