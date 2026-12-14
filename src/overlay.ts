@@ -385,8 +385,9 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
         } else still++
       } else if (!href && isReadingPositionReady(closing.top)) still++
       else if (Math.abs(scrollY - closing.top) > 2) scrollTo(0, closing.top) // brings the card's part of the feed in
-      // X lays the cards out again a few times in the first second: a third of a second still.
-      if (!shown && (still > 20 || time > 2500)) closing.backdrop.remove()
+      // X lays the cards out again for a second or two, longer after a long reply list, and in
+      // lanes its own scroll fixes throw the page far off: half a second still, six at most.
+      if (!shown && (still > 30 || time > 6000)) closing.backdrop.remove()
       requestAnimationFrame(reveal)
     }
     requestAnimationFrame(reveal)
