@@ -98,6 +98,7 @@ export const defaults = {
   hideSuggested: true,
   hidePrompts: true,
   hideMorePosts: true,
+  hidePromoted: true,
   hideUnavailableQuotes: true,
   hideQuotes: false, // the quoted post inside a post; the post itself stays
   mutedQuotes: '', // account names, separated by spaces or commas

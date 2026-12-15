@@ -145,6 +145,7 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hideSuggested: hide(entry('suggest'), `${TIMELINE_ITEM}${PEOPLE}`),
   hidePrompts: marked('prompt'),
   hideMorePosts: marked('more'),
+  hidePromoted: marked('promoted'),
   hideUnavailableQuotes: marked('tombstone'),
   // The quote, and its box when the box holds nothing else. Not in the share window, which has its own switch.
   hideQuotes: hide(`${QUOTE}:not(.xnote-share *)`, `${POST} div:has(> ${POST}:only-child):not([data-article-part] *, .xnote-share *)`),

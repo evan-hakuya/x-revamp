@@ -13,6 +13,7 @@ export type PostFacts = { retweet: boolean; quotedType?: string; quotedName?: un
  */
 export function kindsOf(entryId: string, post: PostFacts | null) {
   const kinds: string[] = []
+  if (/^promoted-|-promoted-/i.test(entryId)) kinds.push('promoted')
   if (/who-to-(follow|subscribe)|community-to-join|suggest/i.test(entryId)) kinds.push('suggest')
   if (/messageprompt|inlineprompt|relevanceprompt/i.test(entryId)) kinds.push('prompt')
   if (/tweetdetailrelatedtweets/i.test(entryId)) kinds.push('more')

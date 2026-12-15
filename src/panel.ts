@@ -38,7 +38,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     icon: 'icon-timeline',
     sections: [
       { title: 'subResume', keys: ['resumeForYou', 'resumeFollowing', 'resumeLists'] },
-      { title: 'subEntries', page: true, keys: ['hideRetweets', 'hideSuggested', 'hidePrompts', 'hideGrokOffers', 'hideMorePosts', 'hideUnavailableQuotes', 'mutedQuotes'] },
+      { title: 'subEntries', page: true, keys: ['hidePromoted', 'hideRetweets', 'hideSuggested', 'hidePrompts', 'hideGrokOffers', 'hideMorePosts', 'hideUnavailableQuotes', 'mutedQuotes'] },
       { title: 'subCardContent', keys: ['hideThreadReplies', 'hideQuotes'] },
     ],
   },
