@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildZip, contextFromPermalink, formatDownloadName, guessExt, origPhotoUrl, zoomAt, MAX_SCALE } from './media-download.ts'
+import { buildZip, contextFromPermalink, formatDownloadName, guessExt, origPhotoUrl, wheelAxis, zoomAt, MAX_SCALE } from './media-download.ts'
+
+test('a wheel gesture keeps what its first event chose', () => {
+  const swipe = { axis: wheelAxis(undefined, { deltaX: -30, deltaY: 4, ctrlKey: false }, 0), at: 0 }
+  assert.equal(swipe.axis, 'pan')
+  assert.equal(wheelAxis(swipe, { deltaX: -1, deltaY: 6, ctrlKey: false }, 120), 'pan') // momentum drifting up
+  assert.equal(wheelAxis(swipe, { deltaX: 0, deltaY: 6, ctrlKey: false }, 500), 'zoom') // a new gesture
+  assert.equal(wheelAxis(swipe, { deltaX: 0, deltaY: 6, ctrlKey: true }, 120), 'zoom') // a pinch
+})
 
 test('zoomAt keeps the point under the pointer in place', () => {
   const view = zoomAt({ x: 0, y: 0, scale: 1 }, 2, { x: 100, y: -50 })

@@ -338,6 +338,19 @@ export function zoomAt(view: View, factor: number, at: { x: number; y: number })
   return { x: at.x - k * (at.x - view.x), y: at.y - k * (at.y - view.y), scale }
 }
 
+/**
+ * What a wheel gesture does, decided once by its first event: a trackpad swipe drifts between
+ * the axes and its momentum tails off upwards, so event by event it would zoom halfway through.
+ * A pinch (ctrlKey) always zooms. Events less than `GESTURE_GAP` ms apart are one gesture.
+ */
+export type WheelAxis = 'pan' | 'zoom'
+export const GESTURE_GAP = 200
+export function wheelAxis(last: { axis: WheelAxis; at: number } | undefined, event: { deltaX: number; deltaY: number; ctrlKey: boolean }, now: number): WheelAxis {
+  if (event.ctrlKey) return 'zoom'
+  if (last && now - last.at < GESTURE_GAP) return last.axis
+  return Math.abs(event.deltaX) > Math.abs(event.deltaY) ? 'pan' : 'zoom'
+}
+
 // The toolboxes on the page; the keys act on the one in sight.
 const toolboxes = new Set<{ element: HTMLElement; key: (event: KeyboardEvent) => void }>()
 let listening = false
@@ -464,10 +477,12 @@ export function createMediaToolbox(opts: ToolboxOptions) {
     root.classList.add('xnote-idle')
   })
   wake() // shown at first, so it is found
+  let gesture: { axis: WheelAxis; at: number } | undefined
   surface.addEventListener('wheel', (event) => {
     sync()
     if (!target || zoom.hidden || !root.offsetParent) return
-    const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+    gesture = { axis: wheelAxis(gesture, event, event.timeStamp), at: event.timeStamp }
+    const sideways = gesture.axis === 'pan'
     if (sideways && view.scale <= 1) return // a sideways swipe at the fit size goes to the next media
     event.preventDefault()
     if (sideways) {
