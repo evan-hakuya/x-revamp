@@ -2,7 +2,7 @@ import { BIRD_ICON, BIRD_ICON_UNREAD } from './classic-assets.ts'
 import { pickLang, type Lang } from './i18n.ts'
 import { onPageChange, queuePageCheck } from './page.ts'
 import type { Store } from './settings.ts'
-import { COMPOSE, findVirtualizer, MENU_ITEM, relaySource, timelineEntry, TIMELINE_ITEM, tweetRecordId, walk } from './x.ts'
+import { COMPOSE, ENTRY_ITEM, findVirtualizer, MENU_ITEM, relaySource, timelineEntry, TIMELINE_ITEM, tweetRecordId, walk, type Virtualizer } from './x.ts'
 
 /** What X's store says about the post of an entry. `quotedType` is the typename of the post it quotes. */
 export type PostFacts = { retweet: boolean; quotedType?: string; quotedName?: unknown }
@@ -87,7 +87,7 @@ export function installFilters(store: Store) {
     // Mark each entry with what it is. The style rules in tweaks.ts hide by these marks. X reuses
     // list items for other entries, so an item is marked again when its entry changes.
     const source = relaySource()
-    for (const item of document.querySelectorAll<HTMLElement>(TIMELINE_ITEM)) {
+    for (const item of document.querySelectorAll<HTMLElement>(ENTRY_ITEM)) {
       const entry = timelineEntry(item)
       const entryId = entry?.entry_id
       if (!entryId || item.dataset.xnoteEntry === entryId) continue
@@ -112,14 +112,18 @@ export function installFilters(store: Store) {
 
     // X measures an entry when it mounts, so one that a switch hides or shows later keeps its old
     // space. Hand X the height it has now; a hidden one gets minus the gap, so it takes no gap either.
-    const marked = document.querySelectorAll<HTMLElement>(`${TIMELINE_ITEM}:is([data-xnote]:not([data-xnote=""]), [data-xnote-quote]), html.xnote-explore ${TIMELINE_ITEM}`)
-    const list = marked[0] && findVirtualizer(marked[0])
-    for (const item of list ? marked : []) {
+    const marked = document.querySelectorAll<HTMLElement>(`${ENTRY_ITEM}:is([data-xnote]:not([data-xnote=""]), [data-xnote-quote]), html.xnote-explore ${TIMELINE_ITEM}`)
+    const lists = new Map<Element, Virtualizer | null>() // by <ul>: the page's list and the viewer's have their own
+    for (const item of marked) {
+      const ul = item.parentElement!
+      if (!lists.has(ul)) lists.set(ul, findVirtualizer(item))
+      const list = lists.get(ul)
+      if (!list) continue
       const index = Number(item.dataset.index)
       const height = Math.round(item.getBoundingClientRect().height)
-      const size = height || -(list!.options.gap ?? 0)
-      const known = list!.measurementsCache[index]?.size
-      if (known !== undefined && known !== size) list!.resizeItem(index, size)
+      const size = height || -(list.options.gap ?? 0)
+      const known = list.measurementsCache[index]?.size
+      if (known !== undefined && known !== size) list.resizeItem(index, size)
     }
 
     if (!classic) return

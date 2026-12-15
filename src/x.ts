@@ -74,6 +74,8 @@ export const menuPost = (trigger: Element) => trigger.closest<HTMLElement>(`${PO
 // The timeline
 export const TIMELINE_ITEM = 'main ul > li[data-index]'
 export const TIMELINE = 'main ul:has(> li[data-index])'
+/** An entry of any of X's post lists: the page's, and the one beside a photo in the media viewer. */
+export const ENTRY_ITEM = ':is(main, [data-slot="xds-modal-scroller"]) ul > li[data-index]'
 
 /** X's group of the videos of a page, which picks the one that plays by itself (private, checked). */
 export type VideoGroup = { entries: Map<string, object>; findBestCandidate(): (object & { element: Element }) | null }
