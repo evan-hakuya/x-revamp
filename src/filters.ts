@@ -88,7 +88,8 @@ export function installFilters(store: Store) {
     // list items for other entries, so an item is marked again when its entry changes.
     const source = relaySource()
     for (const item of document.querySelectorAll<HTMLElement>(TIMELINE_ITEM)) {
-      const entryId = timelineEntry(item)?.entry_id
+      const entry = timelineEntry(item)
+      const entryId = entry?.entry_id
       if (!entryId || item.dataset.xnoteEntry === entryId) continue
       const restId = entryId.match(/^tweet-(\d+)$/)?.[1]
       const record = restId && source ? source.get(tweetRecordId(restId)) : null
@@ -100,7 +101,9 @@ export function installFilters(store: Store) {
         quotedType: quoted?.__typename,
         quotedName: walk(source, quoted, 'core', 'user_results', 'result', 'core')?.screen_name,
       } : null
-      const { kinds, quoted: name } = kindsOf(entryId, post)
+      // A module's own id says little: a promoted reply on a post page is "conversationthread-<id>", its item "…-promoted-tweet-…".
+      const ids = [entryId, ...(entry?.content?.items ?? []).map((inner) => inner.entry_id)].join(' ')
+      const { kinds, quoted: name } = kindsOf(ids, post)
       item.dataset.xnoteEntry = entryId
       item.dataset.xnote = kinds.join(' ')
       if (name) item.dataset.xnoteQuote = name

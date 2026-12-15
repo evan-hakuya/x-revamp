@@ -221,7 +221,7 @@ export function postId(element: Element) {
 }
 
 /** The timeline entry behind a list item: X's `item` prop, one fiber up. */
-export function timelineEntry(li: Element): { entry_id?: string; content?: { __typename?: string } } | null {
+export function timelineEntry(li: Element): { entry_id?: string; content?: { __typename?: string; items?: { entry_id?: string }[] } } | null {
   return fibers(li).map((fiber) => fiber.memoizedProps?.item).find((item) => typeof item?.entry_id === 'string') ?? null
 }
 
