@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { entityMedia } from './media-preview.ts'
-import { findRouter, findVirtualizer, readPost, resolve, type Source, tweetRecordId } from './x.ts'
+import { findList, findRouter, readPost, resolve, type Source, tweetRecordId } from './x.ts'
 import fixture from './x-web.fixture.json' with { type: 'json' }
 
 const records = fixture.records as Record<string, Record<string, unknown>>
@@ -36,13 +36,13 @@ test('returns null for a post it does not have, and skips resolver records', () 
   assert.deepEqual(Object.keys(resolve(big, 'a', 1)), ['b'])
 })
 
-test('finds the virtualizer in the hooks of a component above a timeline item', () => {
-  const virtualizer = { options: {}, measurementsCache: [], setOptions() {}, getVirtualItems() {} }
-  const hooks = { memoizedState: 1, next: { memoizedState: { current: null }, next: { memoizedState: virtualizer, next: null } } }
-  const list = { memoizedState: hooks, return: null }
-  const item = { '__reactFiber$x': { memoizedState: null, return: { memoizedState: null, return: list } } }
-  assert.equal(findVirtualizer(item as unknown as Element), virtualizer)
-  assert.equal(findVirtualizer({} as Element), null)
+test('finds the current props of the list component above a timeline item', () => {
+  const props = (items: string[]) => ({ items, getItemKey: (item: string) => item, estimateSize: () => 100 })
+  const old = props(['a']), current = props(['a', 'b'])
+  const list = { memoizedProps: old, alternate: { memoizedProps: current }, return: null }
+  const item = { dataset: { key: 'b' }, '__reactFiber$x': { memoizedProps: {}, return: { memoizedProps: {}, return: list } } }
+  assert.equal(findList(item as unknown as HTMLElement), current)
+  assert.equal(findList({ dataset: {} } as HTMLElement), null)
 })
 
 test('finds the router near the root only when it can navigate', () => {

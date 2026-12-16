@@ -46,7 +46,7 @@ export function checksFor(isBroken: () => boolean): Check[] {
     switch: key,
     slow: true,
     run: (on) => {
-      if (on && isBroken()) return 'the timeline virtualizer was not found'
+      if (on && isBroken()) return 'the timeline list was not found'
       const active = document.documentElement.classList.contains('xnote-masonry')
       if (active !== on) return `masonry is ${active ? 'on' : 'off'}`
       if (!on) return null

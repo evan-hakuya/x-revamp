@@ -114,45 +114,24 @@ export function findRouter(root: Node = document): Router | null {
   return null
 }
 
-/** The TanStack Virtual instance behind a timeline (private, checked). */
-export type Virtualizer = {
-  options: { lanes?: number; gap?: number; onChange?: (instance: Virtualizer, sync: boolean) => void; [name: string]: unknown }
-  setOptions(options: Virtualizer['options']): void
-  scrollToIndex(index: number, options?: { align?: 'start' | 'center' | 'end' | 'auto' }): void
-  measurementsCache: ({ lane: number; size: number; start: number; key?: unknown } | undefined)[]
-  laneAssignments?: Map<number, number>
-  itemSizeCache?: Map<unknown, number>
-  itemSizeCacheVersion?: number
-  getTotalSize?(): number
-  resizeItem(index: number, size: number): void
-  notify?(sync: boolean): void
+/** The props of X's timeline list component (private, checked): a single column of `items`. */
+export type ListProps = {
+  items: unknown[]
+  getItemKey(item: unknown, index: number): unknown
+  estimateSize(item: unknown, index: number): number
+  overscan?: { idle?: number; raised?: { idle?: number } }
 }
 
 /**
- * Passes the options of every Virtualizer made from now on through `transform`, from its
- * constructor on, before it lays anything out. The class assigns `this.options`, so an accessor
- * on its prototype sees that; instances made before keep their own property.
+ * The list an item is in: the component a few levels up whose props have its items. React keeps
+ * two copies of a component (fiber and alternate); the current one has the item's key.
  */
-export function interceptOptions(v: Virtualizer, transform: (options: Virtualizer['options']) => Virtualizer['options']) {
-  const proto = Object.getPrototypeOf(v)
-  if (!proto || Object.getOwnPropertyDescriptor(proto, 'options')) return
-  Object.defineProperty(proto, 'options', {
-    configurable: true,
-    get() { return this.xnoteOptions },
-    set(options) { this.xnoteOptions = transform(options) },
-  })
-}
-
-/** The Virtualizer of the list an item is in: the state of a hook a few components up. */
-export function findVirtualizer(item: Element): Virtualizer | null {
-  for (const fiber of fibers(item).slice(0, 20)) {
-    for (let hook = fiber.memoizedState, i = 0; hook && typeof hook === 'object' && i < 200; hook = hook.next, i++) {
-      const state = hook.memoizedState
-      if (typeof state?.setOptions === 'function' && typeof state.getVirtualItems === 'function' &&
-          Array.isArray(state.measurementsCache) && state.options) return state
-    }
-  }
-  return null
+export function findList(item: HTMLElement): ListProps | null {
+  const isList = (props: any) => Array.isArray(props?.items) && typeof props.getItemKey === 'function' && typeof props.estimateSize === 'function'
+  const fiber = fibers(item).slice(0, 20).find((f) => isList(f.memoizedProps))
+  if (!fiber) return null
+  const has = (props: ListProps) => props.items.some((entry, i) => String(props.getItemKey(entry, i)) === item.dataset.key)
+  return [fiber.memoizedProps, fiber.alternate?.memoizedProps].find((props) => isList(props) && has(props)) ?? fiber.memoizedProps
 }
 
 /** Records of X's Relay store, by id. `__ref` / `__refs` point at other records. */
@@ -225,11 +204,6 @@ export function postId(element: Element) {
 /** The timeline entry behind a list item: X's `item` prop, one fiber up. */
 export function timelineEntry(li: Element): { entry_id?: string; content?: { __typename?: string; items?: { entry_id?: string }[] } } | null {
   return fibers(li).map((fiber) => fiber.memoizedProps?.item).find((item) => typeof item?.entry_id === 'string') ?? null
-}
-
-/** Every entry of the list an item is in, drawn or not: the `items` prop of the list a few components up. */
-export function timelineEntries(li: Element): { entry_id?: string }[] {
-  return fibers(li).map((fiber) => fiber.memoizedProps?.items).find(Array.isArray) ?? []
 }
 
 /**

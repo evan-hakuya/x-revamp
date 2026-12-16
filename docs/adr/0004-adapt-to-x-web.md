@@ -6,7 +6,7 @@
 
 帖子数据从 X 的 Relay store 读取（ADR-0001 不变：只读 X 已经加载的数据，不发请求）。媒体实体的形状和旧版 API 相同，`entityMedia` 可以沿用；时间线条目的 `entry_id` 仍是旧的前缀约定，按条目类型过滤的逻辑可以沿用。
 
-瀑布流取代 ADR-0002 的做法：新版时间线是 TanStack Virtual 的虚拟列表，xnote 打开它自带的 `lanes`（多列），并按每条的 lane 给 `<li>` 补上 `left` 和宽度。X 自己的虚拟化、测量和翻页都照常工作，已加载的帖子不再需要一直保持渲染。
+瀑布流取代 ADR-0002 的做法（2026-12-16 起这一段由 ADR-0005 取代）：新版时间线是 TanStack Virtual 的虚拟列表，xnote 打开它自带的 `lanes`（多列），并按每条的 lane 给 `<li>` 补上 `left` 和宽度。X 自己的虚拟化、测量和翻页都照常工作，已加载的帖子不再需要一直保持渲染。
 
 ## Considered Options
 

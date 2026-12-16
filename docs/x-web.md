@@ -39,7 +39,7 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
 | 虚拟列表（2026-12-16 起） | X 自写的单列组件，不再是 TanStack。`li` fiber 往上找 props 同时有 `items`、`getItemKey`、`estimateSize` 的组件（另有 `overscan`、`scrollRoot`、`anchorMode`）；fiber 和它的 `alternate` 只有一个是最新的，取 `items` 里含当前 `li` 的 `data-key` 的那个。没有 lanes，也没有可调用的实例 |
 | 列表怎么排 | 每条的 `top` 是之前各条高度之和（每条向上取整到设备像素）。高度只来自它对每个 `li` 的 ResizeObserver（`borderBoxSize.blockSize`），没挂载的条目用缓存或 `estimateSize`。可见范围按这个单列偏移二分查找。没有 `data-key` 的 `li` 是空槽，高度 0 |
-| 瀑布流的做法 | 按「最短列优先」放置时，各条的 `top` 随序号不减。把 `li` 的高度设为「下一条的 top − 本条 top」，内容照常溢出显示，X 算出的单列偏移就正好是瀑布流位置；列的 `left`、宽度用 CSS 给。`overscan` 是模块常量对象，改它的 `idle` 能让列表在上方多留几条（高卡片的顶部可能在可见范围之前）。原型在 `/tmp` 验证过：上下滚动 22000px 无空隙或重叠，进个人资料再返回位置和列不变 |
+| 瀑布流的做法（ADR-0005） | 按「最短列优先」放置时，各条的 `top` 随序号不减。把 `li` 的高度设为「下一条的 top − 本条 top」，内容照常溢出显示，X 算出的单列偏移就正好是瀑布流位置；列的 `left`、宽度用 CSS 给。`overscan` 是模块常量对象，改它的 `idle` 能让列表在上方多留几条（高卡片的顶部可能在可见范围之前）。打开文字帖浮窗时列表还在页面上，但卡片量出来是 0，这时不能记下高度 |
 | 返回时间线 | 离开时 X 存 `{anchor, measuredSizes}`，回来按它们恢复。存的是 `li` 的高度，所以瀑布流下存的就是上面那种高度，回来位置不变 |
 | 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |

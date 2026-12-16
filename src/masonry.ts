@@ -1,7 +1,9 @@
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, pagePath, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
-import { ACTIONS, BANNER, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
+import { ACTIONS, BANNER, findList, type ListProps, TIMELINE, VIEWS } from './x.ts'
+
+const OVERSCAN = 20 // items X keeps drawn past the window; its own is 6
 
 const switchFor = {
   home: 'masonryHome',
@@ -21,9 +23,9 @@ html.xnote-masonry main { --x-timeline-max-width: none; }
 /* A banner is 3:1 of its width: keep the height it has at X's 600px. */
 html.xnote-masonry ${BANNER} { aspect-ratio: auto; height: 200px; }
 html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); }
-/* X places each item from its virtualizer's lane; xnote only gives the lane its left and width. */
+/* X places each item at its top; xnote gives the item its lane's left and width (place()). */
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
-/* X sizes the list to its shortest lane (keepLanes): the longer lanes run on below it by this much. */
+/* X sizes the list to its shortest lane (place()): the longer lanes run on below it by this much. */
 ul.xnote-grid { margin-bottom: var(--xnote-overhang, 0px); }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
@@ -48,199 +50,99 @@ ul.xnote-grid ${ACTIONS} { container-type: inline-size; }
 @container (width < 275px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
 `
 
-type Lanes = { lanes: number; gap: number } | null
-
-/**
- * X makes a new virtualizer when the user comes back to a feed, with one lane and the sizes it
- * kept, and back from a post it makes one twice. Turning the lanes on after that throws the
- * sizes away and the page drifts, so every list of a masonry feed gets them from the start.
- * The caller asks only on a masonry feed; `want` is the last feed's lanes.
- */
-export function restoredLanes(options: Virtualizer['options'], want: Lanes) {
-  if (!want || options.lanes !== 1) return options
-  return { ...options, ...want }
-}
-
 /** How many cards of at least `minWidth` px fit side by side in `width` px. */
 export function columnsFor(width: number, minWidth: number, gap: number) {
   return Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
 }
 
-/** Each card's lane and size by its key, for the feed's next list. */
-export type Placement = { lanes: number; cards: Map<unknown, { lane: number; size: number }> }
-
-export function placementOf(v: Virtualizer, lanes: number): Placement {
-  const cards = new Map<unknown, { lane: number; size: number }>()
-  for (const m of v.measurementsCache) if (m && m.key !== undefined && v.itemSizeCache?.has(m.key)) cards.set(m.key, { lane: m.lane, size: m.size })
-  return { lanes, cards }
-}
-
 /**
- * Back on a feed X makes a new list, with the sizes it kept from a single column, and gives
- * each card the shortest lane again: the cards land in other columns than the user left them.
- * The lanes and sizes they had are handed back; X keeps a card's lane once it has one. A size
- * only once per card (`done`), as X measures the card again. Returns whether anything changed.
+ * The masonry as X's single-column list can draw it (ADR-0005). X puts each item at the sum of
+ * the sizes before it, each rounded up to a device pixel. Each card goes to the shortest lane, so
+ * the cards' tops never go down: an item's size is how far the next one starts below it, and its
+ * card runs on past that. A hidden card (height 0) sits where the next one starts. The list ends
+ * with the shortest lane, so X asks for more posts before a short lane runs out; the longer lanes
+ * run on below it by `overhang`. Sizes and overhang are in CSS px.
  */
-export function seedPlacement(v: Virtualizer, saved: Placement | undefined, lanes: number, done: Set<unknown>) {
-  if (!saved || saved.lanes !== lanes || !v.laneAssignments || !v.itemSizeCache) return false
-  let changed = false
-  v.measurementsCache.forEach((m, index) => {
-    const card = m && saved.cards.get(m.key)
-    if (!card) return
-    if (v.laneAssignments!.get(index) !== card.lane) v.laneAssignments!.set(index, card.lane), (changed = true)
-    if (done.has(m.key)) return
-    done.add(m.key)
-    if (v.itemSizeCache!.get(m.key) !== card.size) v.itemSizeCache!.set(m.key, card.size), (changed = true)
-  })
-  if (changed) v.itemSizeCacheVersion = (v.itemSizeCacheVersion ?? 0) + 1
-  return changed
-}
-
-/**
- * How far the longest lane runs past the shortest one, in px. X asks for more posts when the
- * page nears the list's end, which is the longest lane's: the short lanes show blank till then.
- */
-export function laneOverhang(measurements: Virtualizer['measurementsCache'], lanes: number) {
+export function place(heights: readonly number[], lanes: number, gap: number, dpr: number) {
+  const px = (css: number) => Math.ceil(css * dpr - 1e-6) // device px
   const ends = new Array<number>(lanes).fill(0)
-  for (const m of measurements) if (m) ends[m.lane] = Math.max(ends[m.lane] ?? 0, m.start + m.size)
-  return Math.max(...ends) - Math.min(...ends)
-}
-
-/**
- * Keeps `lanes` and `gap` on X's virtualizer: X passes its own options on every render, so they
- * are added back each time. Returns the setter; null gives X its own options back.
- * X asks for more posts as the page nears the list's end, from the list's total size: with lanes
- * that is the longest lane's end, and the short lanes stand blank till then. So X's total ends
- * with the shortest lane, and `overhang` gets the rest, which the list's height must add back.
- */
-export function keepLanes(v: Virtualizer, changed: () => void, overhang: (px: number) => void = () => {}) {
-  let want: Lanes = null
-  let own = v.options
-  const set = v.setOptions.bind(v)
-  const total = v.getTotalSize?.bind(v)
-  if (total) v.getTotalSize = () => {
-    const rest = want ? laneOverhang(v.measurementsCache, want.lanes) : 0
-    overhang(rest)
-    return total() - rest
+  const tops: number[] = [], lane: number[] = []
+  let last = -1 // the top of the last card shown
+  for (const height of heights) {
+    if (!(height > 0)) { tops.push(NaN); lane.push(0); continue }
+    let l = 0
+    for (let i = 1; i < lanes; i++) if (ends[i]! < ends[l]!) l = i
+    // One device pixel below the last card at least: X shows an item only once it has a size.
+    const top = last < 0 ? ends[l]! : Math.max(ends[l]!, last + 1)
+    ends[l] = top + px(height + gap)
+    tops.push(top); lane.push(l); last = top
   }
-  v.setOptions = (options) => {
-    own = options
-    // X's own lane mode ("estimate"): "measured" lost the place on return, as X keeps only part of its sizes.
-    set(want ? {
-      ...options, ...want,
-      onChange: (instance, sync) => { options.onChange?.(instance, sync); changed() },
-    } : options)
-  }
-  return (next: Lanes) => {
-    want = next
-    v.setOptions(own)
-    v.notify?.(false) // X renders again with the new options
-  }
+  const end = Math.max(Math.min(...ends), last + 1)
+  for (let i = tops.length - 1, next = end; i >= 0; i--) Number.isNaN(tops[i]) ? (tops[i] = next) : (next = tops[i]!)
+  const sizes = tops.map((top, i) => ((tops[i + 1] ?? end) - top) / dpr)
+  return { lanes: lane, sizes, overhang: (Math.max(...ends) - end) / dpr }
 }
 
 export function installMasonry(store: Store) {
   let broken = false
-  let active: {
-    ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number
-    path: string; restoreUntil: number; restored: Set<unknown> // the cards placed as the user left the feed
-  } | null = null
-  const placements = new Map<string, Placement>() // by feed path, while the page lives
-  const setters = new WeakMap<Virtualizer, ReturnType<typeof keepLanes>>()
-  const placed = new WeakSet<Virtualizer>() // the lists that were given their last placement
-  let queued = false
-  let last: Lanes = null // the lanes of the last feed, for the next list X makes
+  let active: { ul: HTMLElement; list: ListProps; path: string; lanes: number; gap: number } | null = null
+  const heights = new Map<string, number>() // each card's height by its item key, while the page lives
 
-  // The lane of each item, from the virtualizer's measurements.
-  const placeItems = () => {
-    queued = false
+  // The cards' lanes and sizes, from the heights of the cards drawn now and the last ones seen.
+  const layout = () => {
     if (!active) return
-    if (Date.now() < active.restoreUntil) {
-      // X renders the list again with the lanes; this runs again then.
-      if (seedPlacement(active.v, placements.get(active.path), active.lanes, active.restored)) return active.v.notify?.(false)
-    } else if (active.lanes > 1 && !document.documentElement.classList.contains('xnote-sheet') && pagePath() === active.path) {
-      placements.set(active.path, placementOf(active.v, active.lanes))
+    const { ul } = active
+    // Left or hidden behind a page above it, every card measures 0: keep the heights they had.
+    if (!ul.getClientRects().length) return
+    const items = ul.children as HTMLCollectionOf<HTMLElement>
+    const first = [...items].find((li) => li.dataset.key)
+    const list = (first && findList(first)) || active.list
+    active.list = list
+    for (const li of items) {
+      const card = li.firstElementChild
+      if (!li.dataset.key || !card) continue
+      heights.set(li.dataset.key, card.getBoundingClientRect().height)
+      // Observing a card again would report it again, and lay out again, for ever.
+      if (!watched.has(card)) watched.add(card), cards.observe(card)
     }
-    for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) {
-      const lane = String(active.v.measurementsCache[Number(li.dataset.index)]?.lane ?? 0)
+    const keys = list.items.map((item, i) => String(list.getItemKey(item, i)))
+    const placed = place(keys.map((key, i) => heights.get(key) ?? list.estimateSize(list.items[i], i)), active.lanes, active.gap, devicePixelRatio || 1)
+    const index = new Map(keys.map((key, i) => [key, i]))
+    for (const li of items) {
+      const i = index.get(li.dataset.key ?? '')
+      if (i === undefined) continue
+      const size = `${placed.sizes[i]}px`, lane = String(placed.lanes[i])
+      if (li.style.height !== size) li.style.height = size
       if (li.style.getPropertyValue('--xnote-lane') !== lane) li.style.setProperty('--xnote-lane', lane)
     }
-    findAt()
+    const overhang = `${placed.overhang}px`
+    if (ul.style.getPropertyValue('--xnote-overhang') !== overhang) ul.style.setProperty('--xnote-overhang', overhang)
   }
-  const queuePlace = () => {
-    if (!queued) (queued = true), requestAnimationFrame(placeItems)
-  }
-  const items = new MutationObserver(queuePlace)
-
-  // The post the user is at: the earliest one that starts inside the window. Taken while the page
-  // scrolls, because by the time the list's new width is seen the cards have moved already. The
-  // earliest rather than the highest, so switching back keeps the same post.
-  let at: { index: number; top: number } | undefined
-  let hold = 0 // until when `at` is held in its place on screen, after the list's width changed
-  const findAt = () => {
-    if (!active || Date.now() < hold) return
-    at = undefined
-    for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) {
-      const top = li.getBoundingClientRect().top
-      const index = Number(li.dataset.index)
-      if (top >= 0 && top < innerHeight && li.offsetHeight > 0 && (!at || index < at.index)) at = { index, top }
-    }
-  }
-  addEventListener('scroll', () => requestAnimationFrame(findAt), { passive: true })
-  for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart']) addEventListener(type, () => {
-    hold = 0
-    if (active) active.restoreUntil = 0
-  }, { passive: true })
-  // The cards settle as X measures their new heights, some seconds later: keep the post in place until the user moves the page.
-  const keepAt = () => {
-    if (!active || !at || Date.now() > hold) return
-    const li = active.ul.querySelector<HTMLElement>(`:scope > li[data-index="${at.index}"]`)
-    // Not rendered at this scroll: where X will put it, as its items are moved down from the list's top.
-    const start = active.v.measurementsCache[at.index]?.start
-    const top = li ? li.getBoundingClientRect().top
-      : start === undefined ? at.top
-      : active.ul.getBoundingClientRect().top + start - (Number(active.v.options.scrollMargin) || 0)
-    if (Math.abs(top - at.top) >= 1) scrollBy(0, top - at.top)
-    requestAnimationFrame(keepAt)
-  }
-  let width = 0
+  // X measures an item's size in the frame it draws it: lay out right away, not on the next frame.
+  const rows = new MutationObserver(layout)
+  const keys = new MutationObserver(layout)
+  const cards = new ResizeObserver(layout)
+  let watched = new WeakSet<Element>()
 
   const fit = () => {
-    if (!active) return
-    if (pagePath() !== active.path) return // on the way to another page: see sync
+    if (!active || pagePath() !== active.path) return // on the way to another page: see sync
     const { cardMinWidth, cardGap } = store.get()
-    if (width && active.ul.clientWidth !== width && at && Date.now() > hold) {
-      hold = Date.now() + 10000
-      requestAnimationFrame(keepAt)
-    }
-    width = active.ul.clientWidth
-    // The list's width comes from CSS alone, so this does not change it.
     const lanes = columnsFor(active.ul.clientWidth, cardMinWidth, cardGap)
     active.ul.style.setProperty('--xnote-lanes', String(lanes))
     if (lanes === active.lanes && cardGap === active.gap) return
     Object.assign(active, { lanes, gap: cardGap })
-    last = { lanes, gap: cardGap }
-    active.set(last)
-    queuePlace()
+    layout()
   }
   const resizes = new ResizeObserver(fit)
 
   const stop = () => {
     if (!active) return
-    resizes.disconnect()
-    items.disconnect()
-    active.set(null)
+    for (const observer of [rows, keys, cards, resizes]) observer.disconnect()
+    watched = new WeakSet()
     active.ul.classList.remove('xnote-grid')
     active.ul.style.removeProperty('--xnote-overhang')
-    for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
+    for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane'), li.style.removeProperty('height')
     active = null
-    at = undefined
-    width = hold = 0
-  }
-
-  const masonryHere = () => {
-    const kind = feedKind(pagePath())
-    const values = store.get()
-    return values.enabled && kind !== null && kind !== 'keep' && values[switchFor[kind]]
   }
 
   const sync = () => {
@@ -261,23 +163,23 @@ export function installMasonry(store: Store) {
     const ul = wanted ? document.querySelector<HTMLElement>(TIMELINE) : null
     if (ul && ul === active?.ul) return fit()
     stop()
-    const v = ul?.firstElementChild ? findVirtualizer(ul.firstElementChild) : null
+    const first = ul?.querySelector<HTMLElement>(':scope > li[data-key]')
+    const list = first ? findList(first) : null
     // X changed its internals: leave its single column (ADR-0004). Checked again on the next page.
-    if (ul && !v && !broken) console.warn('[xnote] masonry is off: the timeline virtualizer was not found')
-    broken = !!ul && !v
+    if (first && !list && !broken) console.warn('[xnote] masonry is off: the timeline list was not found')
+    broken = !!first && !list
     // Wide before the list arrives, so the page does not jump.
     root.classList.toggle('xnote-masonry', wanted && !broken)
-    if (!ul || !v) return
-    interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
-    if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace, (px) => {
-      const value = `${px}px`
-      if (active?.v === v && active.ul.style.getPropertyValue('--xnote-overhang') !== value) active.ul.style.setProperty('--xnote-overhang', value)
-    }))
-    const restoring = !placed.has(v)
-    placed.add(v)
-    active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1, path: pagePath(), restoreUntil: restoring ? Date.now() + 10000 : 0, restored: new Set() }
+    if (!ul || !list) return
+    // A tall card starts long before the items beside it: X keeps more items above the window drawn.
+    if (list.overscan) {
+      list.overscan.idle = Math.max(list.overscan.idle ?? 0, OVERSCAN)
+      if (list.overscan.raised) list.overscan.raised.idle = Math.max(list.overscan.raised.idle ?? 0, OVERSCAN)
+    }
+    active = { ul, list, path: pagePath(), lanes: 0, gap: -1 }
     ul.classList.add('xnote-grid')
-    items.observe(ul, { childList: true, subtree: true, attributeFilter: ['data-index'] })
+    rows.observe(ul, { childList: true })
+    keys.observe(ul, { subtree: true, attributeFilter: ['data-key'] })
     resizes.observe(ul)
     fit()
   }
