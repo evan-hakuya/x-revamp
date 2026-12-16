@@ -47,7 +47,8 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     icon: 'icon-document',
     sections: [
       { title: 'subPopup', keys: ['detailOverlay', 'sheetCollapse'] },
-      { title: 'subActions', page: true, keys: ['hideReplyButton', 'hideRetweetButton', 'hideLikeButton', 'hideViews', 'hideBookmarkButton', 'hideShareButton'] },
+      // hideViews is left out while X shows no views on its cards (docs/todo.md).
+      { title: 'subActions', page: true, keys: ['hideReplyButton', 'hideRetweetButton', 'hideLikeButton', 'hideBookmarkButton', 'hideShareButton'] },
       { title: 'subPostMenu', keys: ['hideGrokExplain', 'hideViewActivity', 'shareImage'] },
     ],
   },

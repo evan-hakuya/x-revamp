@@ -5,6 +5,7 @@
 - 浏览历史：刷新后 X 的「显示 N 推文」提示条。新版把待显示的新帖子放在 Relay 时间线记录的 `held_entries`，请求时机和提示条的标记都还没找到；所以副本显示后不会主动出现提示条，点开提示条也不会把新帖子记进副本（`react.ts` 的 `isNewPostsControl` 仍是旧标记）。
 - 删掉的开关：「表情还原为 Twemoji」「绕过年龄验证」「禁用 NFL 功能」。旧版靠改 X 的功能开关（`responsive_web_native_emojis_enabled` 等），新版下发的开关里没有它们。Twemoji 要恢复只能自己把表情换成 `abs.twimg.com/emoji` 的图片。
 - 图片右键：新版的媒体外面有 `xds-context-menu-trigger`，是 X 自己的右键菜单；旧版在原生右键菜单里加「下载」的那段（`media-download.ts` 第 2 部分）还没对上新版菜单。
+- 浏览量：2026-12-16 起 X 的帖子卡片不再显示浏览量（单列和瀑布流都没有），只有详情页主帖在时间后面有「N 浏览」链接。「隐藏浏览量」开关（`hideViews`）先从设置里拿掉了，设置值和规则还在。X 如果加回来，把它放回 `panel.ts` 的 `subActions`；如果确认不会加回来：删掉开关、`masonry.ts` 里窄卡片隐藏浏览量数字的规则，以及「分享为图片」的浏览量选项，自检的 VIEWS 检查也要改。
 
 Control Panel for Twitter 里在所有者的配置中生效、但是 xnote 决定暂时不做的设置项。
 括号里是它们在那个扩展里的配置名。想要其中某一项时，单独拿出来做。
