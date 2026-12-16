@@ -37,8 +37,10 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 列表 | `main ul:has(> li[data-index])`，`ul` 的 `height` 是总高度 |
 | 条目 | `li[data-index]`，`position:absolute; transform:translateY(…)`，会被回收复用 |
 | 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
-| 虚拟列表 | `li` fiber 向上第 7 层是列表组件，props 有 `items`、`overscan`、`onNearEnd`；它第 40 个 hook 的 state 是 TanStack `Virtualizer`（`options.lanes`、`gap`、`laneAssignmentMode`、`setOptions`、`measurementsCache[i].lane`、`getVirtualItems()` 返回 `{index, lane, start, size}`）。xnote 按特征找它，不按序号 |
-| 返回时间线 | X 用 `initialOffset`（离开时的 scrollY）和 `initialMeasurementsCache`（只存一部分条目）恢复；`laneAssignmentMode:"measured"` 时回来会偏，保持 X 默认的 `estimate` |
+| 虚拟列表（2026-12-16 起） | X 自写的单列组件，不再是 TanStack。`li` fiber 往上找 props 同时有 `items`、`getItemKey`、`estimateSize` 的组件（另有 `overscan`、`scrollRoot`、`anchorMode`）；fiber 和它的 `alternate` 只有一个是最新的，取 `items` 里含当前 `li` 的 `data-key` 的那个。没有 lanes，也没有可调用的实例 |
+| 列表怎么排 | 每条的 `top` 是之前各条高度之和（每条向上取整到设备像素）。高度只来自它对每个 `li` 的 ResizeObserver（`borderBoxSize.blockSize`），没挂载的条目用缓存或 `estimateSize`。可见范围按这个单列偏移二分查找。没有 `data-key` 的 `li` 是空槽，高度 0 |
+| 瀑布流的做法 | 按「最短列优先」放置时，各条的 `top` 随序号不减。把 `li` 的高度设为「下一条的 top − 本条 top」，内容照常溢出显示，X 算出的单列偏移就正好是瀑布流位置；列的 `left`、宽度用 CSS 给。`overscan` 是模块常量对象，改它的 `idle` 能让列表在上方多留几条（高卡片的顶部可能在可见范围之前）。原型在 `/tmp` 验证过：上下滚动 22000px 无空隙或重叠，进个人资料再返回位置和列不变 |
+| 返回时间线 | 离开时 X 存 `{anchor, measuredSizes}`，回来按它们恢复。存的是 `li` 的高度，所以瀑布流下存的就是上面那种高度，回来位置不变 |
 | 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
 | 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，标签是 `a[role=tab][href="/explore/tabs/<for_you、trending、news、sports、entertainment>"]`；内容在 `section`，条目是 `trend-…`、`trends-…`、`frame-…Trending…`、`who-to-follow-…`。2026-12-11 这个账号的新闻、体育、娱乐都是空的 |
@@ -89,7 +91,7 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 
 X 用 TanStack Router。实例在 React 根附近某个组件的 `props.router`（`navigate`、`history.push`）。查看器是路由遮罩：真实地址是 `当前页?@modal=/…/photo/1`，地址栏显示 `/…/photo/1`，原地址在 `history.state.__tempLocation`。打开查看器要 `navigate({to: 当前页, search: {'@modal': 路径}, mask: {to: 路径}, resetScroll: false})`，否则底下变成帖子页或滚回顶部。
 
-回到时间线时 X 新建虚拟列表。`Virtualizer` 的构造函数用赋值写 `this.options`，所以原型上的访问器能在创建当下改选项（`interceptOptions`）。
+回到时间线时 X 新建虚拟列表组件，按存下的 `measuredSizes` 和锚点恢复位置（见上表）。旧的 TanStack `Virtualizer` 和 `interceptOptions` 已不适用。
 
 ## 功能开关
 
