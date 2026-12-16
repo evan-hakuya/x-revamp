@@ -83,7 +83,8 @@ export function checksFor(isBroken: () => boolean): Check[] {
       },
     },
     { name: 'ACTIONS', when: onFeed, run: () => (all(POST).length ? found(`${POST} ${ACTIONS}`) : 'skip') },
-    { name: 'VIEWS', when: onFeed, run: () => (all(ACTIONS).length ? found(`${ACTIONS} ${VIEWS}`) : 'skip') },
+    // X's cards show no views since 2026-12 (docs/todo.md): skipped until they come back.
+    { name: 'VIEWS', when: onFeed, run: () => (all(`${ACTIONS} ${VIEWS}`).length ? null : 'skip: X shows no views on its cards') },
     {
       // xnote draws copies of X's icons; where X draws one too, they must still be the same.
       name: "X's icons",

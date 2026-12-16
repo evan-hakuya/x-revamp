@@ -302,7 +302,8 @@ function open(store: Store, source: HTMLElement) {
   const refresh = () => syncs.forEach((sync) => sync())
 
   const actions = section('shareActions')
-  for (const [key] of BUTTONS) check(actions, key, () => store.get()[key], (on) => store.set(key, on))
+  // shareViews is left out while X shows no views on its cards (docs/todo.md).
+  for (const [key] of BUTTONS) if (key !== 'shareViews') check(actions, key, () => store.get()[key], (on) => store.set(key, on))
   if (several) {
     const media = section('shareMedia')
     const values = () => store.get()
