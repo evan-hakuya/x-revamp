@@ -77,15 +77,29 @@ export const TIMELINE = 'main ul:has(> li[data-index])'
 /** An entry of any of X's post lists: the page's, and the one beside a photo in the media viewer. */
 export const ENTRY_ITEM = ':is(main, [data-slot="xds-modal-scroller"]) ul > li[data-index]'
 
-/** X's group of the videos of a page, which picks the one that plays by itself (private, checked). */
-export type VideoGroup = { entries: Map<string, object>; findBestCandidate(): (object & { element: Element }) | null }
-export function findVideoGroup(video: Element): VideoGroup | null {
+/**
+ * X's group of the videos of a feed (private, checked). It plays by itself the video nearest the
+ * window's middle out of those at least `threshold` percent in view; X reports each video's share
+ * in view with `updateVisibility`.
+ */
+export type VideoGroup = { updateVisibility(id: string, percent: number, rect?: unknown): void }
+/** A video's entry in its group: the group, the id X registered it by, and the box it measures. */
+export type GroupVideo = { group: VideoGroup; id: string; box: Element; threshold: number }
+
+/**
+ * The component above a video that reads the group from context registers it as `video-` plus
+ * its first hook (React's useId), with the element of its second hook (a ref) as the box.
+ */
+export function groupVideo(video: Element): GroupVideo | null {
   let node: Element | null = video
   while (node && !Object.keys(node).some((name) => name.startsWith('__reactFiber$'))) node = node.parentElement
   for (const fiber of node ? fibers(node).slice(0, 20) : []) {
     for (let context = fiber.dependencies?.firstContext; context; context = context.next) {
-      const group = context.memoizedValue?.registry
-      if (group?.entries instanceof Map && typeof group.findBestCandidate === 'function') return group
+      const { registry: group, visibilityThreshold: threshold } = context.memoizedValue ?? {}
+      if (typeof group?.updateVisibility !== 'function') continue
+      const id = fiber.memoizedState?.memoizedState
+      const box = fiber.memoizedState?.next?.memoizedState?.current
+      return typeof id === 'string' && box instanceof Element && typeof threshold === 'number' ? { group, id: `video-${id}`, box, threshold } : null
     }
   }
   return null

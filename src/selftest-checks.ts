@@ -3,7 +3,7 @@ import { feedKind, isArticlePage, type FeedKind } from './route.ts'
 import type { Check, Outcome, Switch } from './selftest.ts'
 import { CAROUSEL, hideSelectors, SIDE_PARTS } from './tweaks.ts'
 import { X_ICONS } from './x-icons.ts'
-import { ACTIONS, COMPOSE, DOCK, findVideoGroup, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { ACTIONS, COMPOSE, DOCK, groupVideo, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The checks that only read the page: X's marks, and what a switch changes on the page as it stands.
 
@@ -106,7 +106,7 @@ export function checksFor(isBroken: () => boolean): Check[] {
       when: onFeed,
       run: () => {
         const video = document.querySelector(`${TIMELINE_ITEM} video`)
-        return !video ? 'skip' : findVideoGroup(video) ? null : "not found: X's group of videos"
+        return !video ? 'skip' : groupVideo(video) ? null : "not found: X's group of videos"
       },
     },
     { name: 'xnote entry', when: withNav, run: () => found('#xnote-entry') },

@@ -1,7 +1,7 @@
 import { onPageChange } from './page.ts'
 import type { Store } from './settings.ts'
 import type { installMediaPreview } from './media-preview.ts'
-import { findVideoGroup, TIMELINE_ITEM, type VideoGroup } from './x.ts'
+import { groupVideo, TIMELINE_ITEM, type GroupVideo, type VideoGroup } from './x.ts'
 
 // A card of the masonry: an item of X's list while the masonry is on.
 const CARD = `html.xnote-masonry ${TIMELINE_ITEM}`
@@ -18,32 +18,64 @@ export function nearestInLanes(boxes: { top: number; bottom: number }[], height:
   return best
 }
 
-/** X's choice of the video that plays, with nearestInLanes() while the masonry is on. */
+/** How much of a box is in the window, in percent, as X's visibility reports count it. */
+function percentInView(box: Element) {
+  const r = box.getBoundingClientRect()
+  const shown = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0))
+  return r.width * r.height > 0 ? (shown / (r.width * r.height)) * 100 : 0
+}
+
+/**
+ * X plays the video nearest the window's middle, adding the distance across, which in lanes makes
+ * a video of the right lane lose to any of the left one; that choice is private to X. Its group
+ * only weighs the videos it was told are in view enough, so in the masonry it is told so of one
+ * video alone, the one nearestInLanes() picks; the others are reported just under the mark.
+ */
 function playNearestInLanes() {
-  let done = false
-  onPageChange(() => {
-    const video = done ? null : document.querySelector(`${TIMELINE_ITEM} video`)
-    const group = video && findVideoGroup(video)
-    if (!group) return
-    done = true
+  const videos = (group?: VideoGroup) => [...document.querySelectorAll('html.xnote-masonry ul.xnote-grid video')]
+    .map(groupVideo).filter((video): video is GroupVideo => !!video && (!group || video.group === group))
+  const pick = (list: GroupVideo[]) => {
+    const shown = list.filter((video) => percentInView(video.box) >= video.threshold)
+    return shown[nearestInLanes(shown.map((video) => video.box.getBoundingClientRect()), innerHeight, scrollY <= 0)]
+  }
+  const below = (video: GroupVideo, percent: number) => Math.min(percent, video.threshold - 1)
+  let report: VideoGroup['updateVisibility'] | undefined // X's own
+  const picked = new WeakMap<VideoGroup, GroupVideo>()
+
+  const patch = (group: VideoGroup) => {
     const proto = Object.getPrototypeOf(group) as VideoGroup
-    const pick = proto.findBestCandidate
-    proto.findBestCandidate = function (this: VideoGroup) {
-      if (!document.documentElement.classList.contains('xnote-masonry')) return pick.call(this)
-      const all = this.entries
-      // X's own test of whether a video may play: alone in the group, it is the best one.
-      const allowed = [...all].filter(([id, entry]) => {
-        this.entries = new Map([[id, entry]])
-        try {
-          return pick.call(this) === entry
-        } finally {
-          this.entries = all
-        }
-      }).map(([, entry]) => entry as ReturnType<VideoGroup['findBestCandidate']> & object)
-      const index = nearestInLanes(allowed.map((entry) => entry.element.getBoundingClientRect()), innerHeight, scrollY <= 0)
-      return allowed[index] ?? null
+    if (report) return
+    report = proto.updateVisibility
+    proto.updateVisibility = function (this: VideoGroup, id, percent, rect) {
+      const list = videos(this)
+      const video = list.find((entry) => entry.id === id)
+      const best = video && pick(list)
+      return report!.call(this, id, video && best?.id !== id ? below(video, percent) : percent, rect)
     }
-  })
+  }
+
+  // The pick changes as the page scrolls, while X reports a video only as it crosses a mark.
+  let queued = false
+  const update = () => {
+    queued = false
+    const list = videos()
+    if (!list.length) return
+    patch(list[0]!.group)
+    for (const group of new Set(list.map((video) => video.group))) {
+      const mine = list.filter((video) => video.group === group)
+      const best = pick(mine)
+      const last = picked.get(group)
+      if (!best || best.id === last?.id) continue
+      picked.set(group, best)
+      // The new one first: with the old one gone below the mark, X starts the only one left.
+      report!.call(group, best.id, percentInView(best.box))
+      if (last) report!.call(group, last.id, below(last, percentInView(last.box)))
+    }
+  }
+  const queue = () => void (queued || ((queued = true), requestAnimationFrame(update)))
+  addEventListener('scroll', queue, { passive: true })
+  addEventListener('resize', queue)
+  onPageChange(queue)
 }
 
 /**
