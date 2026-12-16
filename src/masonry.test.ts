@@ -25,6 +25,14 @@ test('a hidden card takes no room, and sizes are whole device pixels', () => {
   assert.equal(sizes.reduce((sum, size) => sum + size, 0), 200.5)
 })
 
+test('a wide row spans every lane, and the cards go on below it', () => {
+  const { lanes, sizes, overhang } = place([48, 100, 200, 50], 2, 10, 1, [true])
+  assert.deepEqual(lanes, [0, 0, 1, 0])
+  // Tops: 0, 58 (below the row in both lanes), 59, 168; the list ends at 228.
+  assert.deepEqual(sizes, [58, 1, 109, 60])
+  assert.equal(overhang, 269 - 228)
+})
+
 test('recognises both new-post controls without relying on translated text or a count', () => {
   const floating = { closest: () => ({ textContent: '已发布' }) } as unknown as Element
   assert.equal(isNewPostsControl(floating), true)

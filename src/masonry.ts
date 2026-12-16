@@ -4,6 +4,8 @@ import type { Settings, Store } from './settings.ts'
 import { ACTIONS, BANNER, findList, type ListProps, TIMELINE, VIEWS } from './x.ts'
 
 const OVERSCAN = 20 // items X keeps drawn past the window; its own is 6
+// X's row above the feed, such as "Show 88 posts": it spans the lanes.
+const WIDE_ROW = 'leading-row'
 
 const switchFor = {
   home: 'masonryHome',
@@ -28,6 +30,7 @@ ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xn
 /* X sizes the list to its shortest lane (place()): the longer lanes run on below it by this much. */
 ul.xnote-grid { margin-bottom: var(--xnote-overhang, 0px); }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
+ul.xnote-grid > li[data-key="${WIDE_ROW}"] { width: 100% !important; left: 0 !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
 /* X's placeholder posts while a feed loads: the same cards in columns. CSS columns count them
    as columnsFor does: as many of at least the minimum width as fit. */
@@ -63,20 +66,23 @@ export function columnsFor(width: number, minWidth: number, gap: number) {
  * with the shortest lane, so X asks for more posts before a short lane runs out; the longer lanes
  * run on below it by `overhang`. Sizes and overhang are in CSS px.
  */
-export function place(heights: readonly number[], lanes: number, gap: number, dpr: number) {
+export function place(heights: readonly number[], lanes: number, gap: number, dpr: number, wide: readonly boolean[] = []) {
   const px = (css: number) => Math.ceil(css * dpr - 1e-6) // device px
   const ends = new Array<number>(lanes).fill(0)
   const tops: number[] = [], lane: number[] = []
   let last = -1 // the top of the last card shown
-  for (const height of heights) {
-    if (!(height > 0)) { tops.push(NaN); lane.push(0); continue }
+  heights.forEach((height, index) => {
+    if (!(height > 0)) return void (tops.push(NaN), lane.push(0))
     let l = 0
     for (let i = 1; i < lanes; i++) if (ends[i]! < ends[l]!) l = i
+    // A wide row starts below every lane, and every lane goes on below it.
+    const below = wide[index] ? Math.max(...ends) : ends[l]!
     // One device pixel below the last card at least: X shows an item only once it has a size.
-    const top = last < 0 ? ends[l]! : Math.max(ends[l]!, last + 1)
-    ends[l] = top + px(height + gap)
-    tops.push(top); lane.push(l); last = top
-  }
+    const top = last < 0 ? below : Math.max(below, last + 1)
+    if (wide[index]) ends.fill(top + px(height + gap))
+    else ends[l] = top + px(height + gap)
+    tops.push(top); lane.push(wide[index] ? 0 : l); last = top
+  })
   const end = Math.max(Math.min(...ends), last + 1)
   for (let i = tops.length - 1, next = end; i >= 0; i--) Number.isNaN(tops[i]) ? (tops[i] = next) : (next = tops[i]!)
   const sizes = tops.map((top, i) => ((tops[i + 1] ?? end) - top) / dpr)
@@ -106,7 +112,7 @@ export function installMasonry(store: Store) {
       if (!watched.has(card)) watched.add(card), cards.observe(card)
     }
     const keys = list.items.map((item, i) => String(list.getItemKey(item, i)))
-    const placed = place(keys.map((key, i) => heights.get(key) ?? list.estimateSize(list.items[i], i)), active.lanes, active.gap, devicePixelRatio || 1)
+    const placed = place(keys.map((key, i) => heights.get(key) ?? list.estimateSize(list.items[i], i)), active.lanes, active.gap, devicePixelRatio || 1, keys.map((key) => key === WIDE_ROW))
     const index = new Map(keys.map((key, i) => [key, i]))
     for (const li of items) {
       const i = index.get(li.dataset.key ?? '')
