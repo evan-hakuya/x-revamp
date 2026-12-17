@@ -37,7 +37,8 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 列表 | `main ul:has(> li[data-index])`，`ul` 的 `height` 是总高度 |
 | 条目 | `li[data-index]`，`position:absolute; transform:translateY(…)`，会被回收复用 |
 | 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
-| 虚拟列表（2026-12-17 起） | 又是 TanStack Virtual（X 改过的版本，有 `lanes`、`laneAssignments`）。实例在 `li` fiber 往上约 5 层组件的 `props.virtualizer`（更早的版本在 hook state 里，`findVirtualizer` 两处都找）。`li` 没有 `data-key`。2026-12-16 那一天是 X 自写的单列组件，做法见 ADR-0005 |
+| 虚拟列表（2026-12-17 起） | 又是 TanStack Virtual（X 改过的版本，有 `lanes`、`laneAssignments`）。实例在 `li` fiber 往上约 5 层组件的 `props.virtualizer`（更早的版本在 hook state 里，`findVirtualizer` 两处都找）。`li` 没有 `data-key`。2026-12-16 那一天是 X 自写的单列组件（`li` 有 `data-key`，`findList`），做法见 ADR-0005；两种 xnote 都支持 |
+| 卡片变高时滚动 | X 的 `resizeItem` 在窗口上方的条目变高时把页面下移同样的量（`applyScrollAdjustment`），只有单列时才对。实例上的 `shouldAdjustScrollPositionOnItemSizeChange(item, delta, instance)` 可以改这个判断，xnote 在多列时只认和窗口里第一张卡同列的条目（`movesPlace`） |
 | 视频自动播放 | 视频往上 3 层左右的组件从 context 读 `{id, registry, visibilityThreshold}`。`registry` 的状态和选片逻辑都是私有的（`#` 字段、模块内函数）：在「可见比例 ≥ 阈值（25）」的视频里，挑与窗口中心横向加纵向距离最小的；页面在顶部时，挑离顶边最近的。能改的只有公开方法 `updateVisibility(id, percent, rect)`。组件登记的 id 是 `video-` 加它的第一个 hook（useId），登记的元素是第二个 hook（ref）的 `current`（`groupVideo`） |
 | 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
