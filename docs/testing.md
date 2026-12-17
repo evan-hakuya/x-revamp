@@ -10,6 +10,8 @@ Three layers, cheapest first. Run them in order: a failing layer makes the next 
 
 The userscript manager's menu → **xnote self-check** → Start. A new tab opens, goes through X by itself for about four minutes, and shows one table. Keep that tab in front: X stands still in a hidden one.
 
+An agent's tab counts as hidden when its window is behind others, even if `document.visibilityState` says visible: the browser then draws a frame every few seconds, and the checks that keep the feed in place fail. CDP `Page.bringToFront` before the run, and again now and then, keeps it drawn.
+
 For a scripted run, call `xnoteSelfTest()` in a fresh test tab; it uses that tab. The rows are in `xnoteSelfTestResults` at the end.
 
 Each row is ✅ pass, ❌ fail with the page and the reason, or ⏭️ skipped on every page, with the reason.
@@ -23,6 +25,8 @@ Each row is ✅ pass, ❌ fail with the page and the reason, or ⏭️ skipped o
 What it leaves alone (ADR-0001): it never likes, follows, posts, or picks an item of X's menus. Its tab never saves settings, keeps its own copies of the timelines, and puts back the Home tab and the recent searches that X remembers.
 
 A new check goes into `selftest-checks.ts` when it only reads the page, or `selftest-tour.ts` when it clicks. It reuses the selector of the feature it checks, so a check and its feature break together. Click with `press()` where xnote waits for the user's hand: it holds the feed in place until a pointer or key goes down.
+
+On 2026-12-17, on X's TanStack list again: 97 passed, none failed, 19 skipped (`VIEWS` and `shareViews`: X shows no views on its cards). The rest of the skips as below.
 
 On 2026-12-11: 101 passed (two of the timeline-history rows only on a second run: 20px off in the first), none failed, 14 skipped. No stop is a list page, for `masonryLists`; `hideJobsNav`, `hideMoneyNav` and `hideAnalyticsNav` are not offered to the account; `hidePrompts`, `hideGrokOffers`, `hideMorePosts`, `hideUnavailableQuotes` and `hideSideOther` depend on what X serves; the masonry of Home and Search hides the sidebar, so `hideSidePremium` and `hideSideFilters` need it off; `hideSubscribeButton` needs a window narrower than 640px; the favicon cannot be judged in a tab that the agent drives; `downloadExternal` is below.
 
