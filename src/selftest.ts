@@ -1,5 +1,5 @@
 import { t } from './i18n.ts'
-import { SELF_TEST_TAB, isSelfTestTab, pageWindow } from './page.ts'
+import { SELF_TEST_TAB, pageWindow } from './page.ts'
 import { checksFor, label } from './selftest-checks.ts'
 import { RESUME, interactions, PLAYBOOK, rememberPlace, samePlace, STOPS, visit } from './selftest-tour.ts'
 import { createStore, defaults, type Settings, type Store } from './settings.ts'
@@ -205,7 +205,7 @@ function report(results: Result[]) {
  */
 export function installSelfTest(store: Store, isBroken: () => boolean, resume: Resume) {
   const page = pageWindow() as Window & { xnoteSelfTest?: () => void; xnoteSelfTestResults?: Result[] }
-  if (isSelfTestTab()) {
+  if (page.name === SELF_TEST_TAB) {
     const start = async () => {
       const pill = Object.assign(document.createElement('div'), { id: 'xnote-selftest-progress' })
       pill.append(Object.assign(document.createElement('style'), { textContent: CSS }), '')

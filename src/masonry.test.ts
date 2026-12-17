@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { columnsFor, keepLanes, laneOverhang, placementOf, restoredLanes, seedPlacement } from './masonry.ts'
+import { columnsFor, keepLanes, laneOverhang, movesPlace, placementOf, restoredLanes, seedPlacement } from './masonry.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Virtualizer } from './x.ts'
 
@@ -14,6 +14,7 @@ function fakeVirtualizer() {
     setOptions(options) { this.options = options; this.given.push(options) },
     resizeItem() {},
     scrollToIndex() {},
+    getScrollOffset: () => 0,
     notify(sync) { this.options.onChange?.(this, sync) },
   }
   return { v, renders }
@@ -63,6 +64,18 @@ test('X sees the list end where the shortest lane ends', () => {
   assert.equal(rest, 200, 'the list adds the rest back')
   set(null)
   assert.equal(v.getTotalSize!(), 300)
+})
+
+test('a card above the window moves the page only in the lane of the first card in the window', () => {
+  const cards = [
+    { lane: 0, start: 0, size: 300 }, { lane: 1, start: 0, size: 500 },
+    { lane: 0, start: 310, size: 400 }, // the first to start in the window, at 300
+    { lane: 1, start: 510, size: 100 },
+  ]
+  assert.equal(movesPlace(cards[0]!, cards, 300, true), true)
+  assert.equal(movesPlace(cards[1]!, cards, 300, true), false)
+  assert.equal(movesPlace(cards[0]!, cards, 300, false), false) // X's own rule says no
+  assert.equal(movesPlace(cards[0]!, cards, 9999, true), true) // past every card: X's own rule
 })
 
 test('recognises both new-post controls without relying on translated text or a count', () => {

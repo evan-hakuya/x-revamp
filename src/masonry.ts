@@ -1,7 +1,8 @@
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, pagePath, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
-import { ACTIONS, BANNER, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
+import { columnMasonry, WIDE_ROW } from './masonry-list.ts'
+import { ACTIONS, BANNER, findList, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
 
 const switchFor = {
   home: 'masonryHome',
@@ -26,6 +27,7 @@ ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xn
 /* X sizes the list to its shortest lane (keepLanes): the longer lanes run on below it by this much. */
 ul.xnote-grid { margin-bottom: var(--xnote-overhang, 0px); }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
+ul.xnote-grid > li[data-key="${WIDE_ROW}"] { width: 100% !important; left: 0 !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
 /* X's placeholder posts while a feed loads: the same cards in columns. CSS columns count them
    as columnsFor does: as many of at least the minimum width as fit. */
@@ -106,6 +108,20 @@ export function laneOverhang(measurements: Virtualizer['measurementsCache'], lan
   return Math.max(...ends) - Math.min(...ends)
 }
 
+type Measurement = NonNullable<Virtualizer['measurementsCache'][number]>
+
+/**
+ * Whether X should move the page by a card's change of height. X moves it for every card above the
+ * window, which is right in one column; in lanes a card moves only the cards below it in its own
+ * lane, so only a card in the lane of the first one in the window (the one the user is at) counts.
+ * Otherwise a new lane count, which measures every card again, moves the page by all lanes at once.
+ */
+export function movesPlace(card: Measurement, measurements: Virtualizer['measurementsCache'], offset: number, above: boolean) {
+  if (!above) return false
+  const at = measurements.find((m) => m && m.start >= offset)
+  return !at || at.lane === card.lane
+}
+
 /**
  * Keeps `lanes` and `gap` on X's virtualizer: X passes its own options on every render, so they
  * are added back each time. Returns the setter; null gives X its own options back.
@@ -125,6 +141,12 @@ export function keepLanes(v: Virtualizer, changed: () => void, overhang: (px: nu
   }
   v.setOptions = (options) => {
     own = options
+    // X's own rule, with the lane of the card added (movesPlace); X's own as is in one lane.
+    v.shouldAdjustScrollPositionOnItemSizeChange = want && want.lanes > 1 ? (card, _delta, instance) => {
+      const offset = instance.getScrollOffset()
+      const above = instance.itemSizeCache?.has(card.key) ? card.start + card.size <= offset && instance.scrollDirection !== 'backward' : card.start < offset
+      return movesPlace(card, instance.measurementsCache, offset, above)
+    } : undefined
     // X's own lane mode ("estimate"): "measured" lost the place on return, as X keeps only part of its sizes.
     set(want ? {
       ...options, ...want,
@@ -144,6 +166,8 @@ export function installMasonry(store: Store) {
     ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number
     path: string; restoreUntil: number; restored: Set<unknown> // the cards placed as the user left the feed
   } | null = null
+  // Or X's single-column list, laid out by masonry-list.ts.
+  let column: { ul: HTMLElement; path: string; run: ReturnType<typeof columnMasonry> } | null = null
   const placements = new Map<string, Placement>() // by feed path, while the page lives
   const setters = new WeakMap<Virtualizer, ReturnType<typeof keepLanes>>()
   const placed = new WeakSet<Virtualizer>() // the lists that were given their last placement
@@ -205,6 +229,13 @@ export function installMasonry(store: Store) {
   let width = 0
 
   const fit = () => {
+    if (column) {
+      if (pagePath() !== column.path) return // on the way to another page: see sync
+      const { cardMinWidth, cardGap } = store.get()
+      const lanes = columnsFor(column.ul.clientWidth, cardMinWidth, cardGap)
+      column.ul.style.setProperty('--xnote-lanes', String(lanes))
+      return column.run.fit(lanes, cardGap)
+    }
     if (!active) return
     if (pagePath() !== active.path) return // on the way to another page: see sync
     const { cardMinWidth, cardGap } = store.get()
@@ -225,14 +256,15 @@ export function installMasonry(store: Store) {
   const resizes = new ResizeObserver(fit)
 
   const stop = () => {
-    if (!active) return
+    const ul = active?.ul ?? column?.ul
+    if (!ul) return
     resizes.disconnect()
-    items.disconnect()
-    active.set(null)
-    active.ul.classList.remove('xnote-grid')
-    active.ul.style.removeProperty('--xnote-overhang')
-    for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
-    active = null
+    if (active) items.disconnect(), active.set(null)
+    column?.run.stop()
+    ul.classList.remove('xnote-grid')
+    ul.style.removeProperty('--xnote-overhang')
+    for (const li of ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
+    active = column = null
     at = undefined
     width = hold = 0
   }
@@ -254,19 +286,30 @@ export function installMasonry(store: Store) {
     // On the way to another page X keeps the feed until that page has loaded, then saves the feed's
     // sizes and scroll position for the way back. Turned to one lane or narrowed meanwhile, the
     // feed would be saved in one lane, and coming back X scrolls to that lane's place, far off.
-    if (active && values.enabled && pagePath() !== active.path && active.ul.isConnected) return
+    const current = active ?? column
+    if (current && values.enabled && pagePath() !== current.path && current.ul.isConnected) return
     root.style.setProperty('--xnote-gap', `${values.cardGap}px`)
     root.style.setProperty('--xnote-card-min', `${values.cardMinWidth}px`)
     const wanted = values.enabled && kind !== null && values[switchFor[kind]]
     const ul = wanted ? document.querySelector<HTMLElement>(TIMELINE) : null
-    if (ul && ul === active?.ul) return fit()
+    if (ul && ul === current?.ul) return fit()
     stop()
-    const v = ul?.firstElementChild ? findVirtualizer(ul.firstElementChild) : null
+    // X serves either list (ADR-0004, ADR-0005): its TanStack list in lanes, or its single column
+    // laid out by xnote. Only the single column's items have keys.
+    const li = ul?.querySelector<HTMLElement>(':scope > li[data-key]') ?? (ul?.firstElementChild as HTMLElement | null | undefined)
+    const v = li ? findVirtualizer(li) : null
+    const list = li && !v && li.dataset.key ? findList(li) : null
     // X changed its internals: leave its single column (ADR-0004). Checked again on the next page.
-    if (ul && !v && !broken) console.warn('[xnote] masonry is off: the timeline virtualizer was not found')
-    broken = !!ul && !v
+    if (li && !v && !list && !broken) console.warn('[xnote] masonry is off: the timeline list was not found')
+    broken = !!li && !v && !list
     // Wide before the list arrives, so the page does not jump.
     root.classList.toggle('xnote-masonry', wanted && !broken)
+    if (ul && list) {
+      column = { ul, path: pagePath(), run: columnMasonry(ul, list, findList) }
+      ul.classList.add('xnote-grid')
+      resizes.observe(ul)
+      return fit()
+    }
     if (!ul || !v) return
     interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
     if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace, (px) => {
@@ -287,6 +330,6 @@ export function installMasonry(store: Store) {
   store.subscribe(queuePageCheck)
 
   // X restores the feed's position itself; a popup can close once the page is back there.
-  const isReadingPositionReady = (top: number) => !!active?.ul.isConnected && Math.abs(scrollY - top) < 4
+  const isReadingPositionReady = (top: number) => !!(active ?? column)?.ul.isConnected && Math.abs(scrollY - top) < 4
   return { isBroken: () => broken, isReadingPositionReady }
 }

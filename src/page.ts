@@ -5,9 +5,12 @@ let queued = false
 declare const unsafeWindow: Window | undefined
 export const pageWindow = () => (typeof unsafeWindow === 'object' ? unsafeWindow : window)
 
-/** The name of the tab that the self-check runs in. A tab keeps its name over reloads. */
+/**
+ * The name of the tab that the self-check runs in. A tab keeps its name over reloads. A tab named
+ * with `-manual` after it is kept apart the same way, without the tour: for tests by hand.
+ */
 export const SELF_TEST_TAB = 'xnote-selftest'
-export const isSelfTestTab = () => pageWindow().name === SELF_TEST_TAB
+export const isSelfTestTab = () => pageWindow().name.startsWith(SELF_TEST_TAB)
 
 /** Runs every page listener on the next frame. Many calls in one frame run them once. */
 export function queuePageCheck() {

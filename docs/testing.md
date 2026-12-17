@@ -30,6 +30,8 @@ On 2026-12-11: 101 passed (two of the timeline-history rows only on a second run
 
 What a script cannot do or judge. The agent does these in a fresh test tab, never the owner's own, and puts screenshots in `/tmp/xnote-ref/`.
 
+Name the test tab `xnote-selftest-manual` first (in the page: `name = 'xnote-selftest-manual'; location.reload()`; a navigation the browser starts clears the name). Like the self-check's tab it saves no settings and keeps its own timeline history, so the owner's place on Home stays; it starts from the defaults with nothing hidden and no history, and no tour.
+
 1. `downloadExternal` → on: a single file goes to the browser's download API, where a downloader extension may take it; off: the file is named by the template.
 2. Share window → "Download PNG" saves `user-postid.png`, with images and fonts in it; "Copy image" pastes the same.
 3. Share window of a video post → the seconds slider changes the frame.

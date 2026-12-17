@@ -140,6 +140,10 @@ export type Virtualizer = {
   getTotalSize?(): number
   resizeItem(index: number, size: number): void
   notify?(sync: boolean): void
+  getScrollOffset(): number
+  scrollDirection?: 'forward' | 'backward' | null
+  /** X moves the page by a card's change of height when this says so; X's own rule when unset. */
+  shouldAdjustScrollPositionOnItemSizeChange?: (card: NonNullable<Virtualizer['measurementsCache'][number]>, delta: number, instance: Virtualizer) => boolean
 }
 
 /**
@@ -168,6 +172,26 @@ export function findVirtualizer(item: Element): Virtualizer | null {
     }
   }
   return null
+}
+
+/** The props of X's single-column list component (private, checked), served on 2026-12-16 instead of TanStack's. */
+export type ListProps = {
+  items: unknown[]
+  getItemKey(item: unknown, index: number): unknown
+  estimateSize(item: unknown, index: number): number
+  overscan?: { idle?: number; raised?: { idle?: number } }
+}
+
+/**
+ * The single-column list an item is in: the component a few levels up whose props have its items.
+ * React keeps two copies of a component (fiber and alternate); the current one has the item's key.
+ */
+export function findList(item: HTMLElement): ListProps | null {
+  const isList = (props: any) => Array.isArray(props?.items) && typeof props.getItemKey === 'function' && typeof props.estimateSize === 'function'
+  const fiber = fibers(item).slice(0, 20).find((f) => isList(f.memoizedProps))
+  if (!fiber) return null
+  const has = (props: ListProps) => props.items.some((entry, i) => String(props.getItemKey(entry, i)) === item.dataset.key)
+  return [fiber.memoizedProps, fiber.alternate?.memoizedProps].find((props) => isList(props) && has(props)) ?? fiber.memoizedProps
 }
 
 /** Records of X's Relay store, by id. `__ref` / `__refs` point at other records. */
