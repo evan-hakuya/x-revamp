@@ -1,7 +1,7 @@
 import { isSelfTestTab } from './page.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Settings, Store } from './settings.ts'
-import { POST } from './x.ts'
+import { findVirtualizer, POST, timelineEntries, TIMELINE_ITEM } from './x.ts'
 
 // The page's own window: with grants the userscript manager hands out a proxy, and a fetch set on
 // the proxy is not the one X calls.
@@ -223,7 +223,7 @@ export function installResume(store: Store) {
 
   // The timeline on screen, from the last request X made for one; unknown right after a tab switch.
   let active: string | null = null
-  let restore: { top: number; anchor?: Saved['anchor']; until: number } | undefined
+  let restore: { top: number; anchor?: Saved['anchor']; until: number; jumped?: boolean } | undefined
   // The posts of the timeline, not the posts they quote. Hidden posts measure as 0 × 0: never those.
   const shown = (element: Element) => element.getBoundingClientRect().height > 0 && element.checkVisibility({ visibilityProperty: true })
   const posts = () => [...document.querySelectorAll(`main ul > li[data-index] ${POST}`)].filter((post) => !post.parentElement?.closest(POST) && shown(post))
@@ -236,8 +236,19 @@ export function installResume(store: Store) {
     if (!restore) return
     if (location.pathname !== '/home' || Date.now() > restore.until) return void (restore = undefined)
     const link = restore.anchor && postLink(restore.anchor.id)
-    // X's list draws the post only near the window: until then the saved scroll position brings it there.
-    const top = link ? scrollY + link.getBoundingClientRect().top - restore.anchor!.offset : restore.top
+    if (!link && restore.anchor && !restore.jumped) {
+      // X's list draws the post only near the window: ask the list to bring its entry there first.
+      const item = document.querySelector(TIMELINE_ITEM)
+      const id = restore.anchor.id
+      const index = item ? timelineEntries(item).findIndex((entry) => entry.entry_id === `tweet-${id}` || postIdsOf(entry as Entry).includes(id)) : -1
+      const list = index >= 0 && findVirtualizer(item!)
+      if (list) {
+        restore.jumped = true
+        list.scrollToIndex(index, { align: 'start' })
+      }
+    }
+    // After the jump the list keeps its own place until the post is drawn; then the post sets it.
+    const top = link ? scrollY + link.getBoundingClientRect().top - restore.anchor!.offset : restore.jumped ? scrollY : restore.top
     if (document.documentElement.scrollHeight - innerHeight >= top && Math.abs(scrollY - top) > 2) scrollTo(0, top)
     requestAnimationFrame(keepPlace)
   }

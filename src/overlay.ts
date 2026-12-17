@@ -4,7 +4,7 @@ import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, isArticlePage, isMediaLayer, pagePath } from './route.ts'
 import type { Store } from './settings.ts'
 import { createToc } from './toc.ts'
-import { articleOf, DOCK, postActions, FOCAL, findRouter, MEDIA_VIEWER, openViewer, VIEWER_MEDIA, viewerPane, PAGE, PAGE_HEADER, POST, postText, relaySource, resolve, tweetRecordId } from './x.ts'
+import { articleOf, DOCK, postActions, FOCAL, findRouter, findVirtualizer, MEDIA_VIEWER, openViewer, VIEWER_MEDIA, viewerPane, PAGE, PAGE_HEADER, POST, postText, relaySource, resolve, tweetRecordId } from './x.ts'
 
 // The detail overlay is one popup size for every post: media or cover on the left, the post and
 // its replies in a side column on the right.
@@ -381,6 +381,10 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       const href = closing.card.href
       const post = href ? [...document.querySelectorAll(`main ${POST}[data-href="${href}"]`)].find((element) => !element.closest('#xnote-backdrop')) : null
       if (post) {
+        // X brings back its own place too, for up to five seconds: the estimated start of an entry,
+        // which is wrong in lanes and pulls the page away again and again. xnote's place wins.
+        const list = findVirtualizer(post.closest('li') ?? post) as { scrollState?: unknown } | null
+        if (list?.scrollState) list.scrollState = null
         const off = post.getBoundingClientRect().top - closing.card.top
         if (Math.abs(off) > 1) {
           scrollBy(0, off)
