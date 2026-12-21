@@ -44,11 +44,11 @@ Name the test tab `xnote-selftest-manual` first (in the page: `name = 'xnote-sel
 6. Scroll Home five screens → no lane stays blank at the bottom; X's placeholders sit in the same columns.
 7. Photo popup → it never shows full-window first, also in slow motion.
 8. Dark theme → steps 2 and 4 again.
-9. `debugLog` → on, scroll Home and open a popup: the log shows `start`, `list`, the clicks and the pages; Alt + Shift + M shows "xnote ● MARK" and adds `MARK`; a card set to `display: none` on screen adds `hidden`. Off: nothing more is added. Clear the log after (`localStorage['xnote:debuglog']`), as the test tab shares it.
+9. `debugLog` → on, scroll Home and open a popup: the log shows `start`, `list`, the clicks and the pages; the mark key (`debugMarkKey`, Alt/Option + Shift + M by default; a new one is pressed into its field) shows "xnote ● MARK" and adds `MARK`; a card set to `display: none` on screen adds `hidden`. Off: nothing more is added. Clear the log after (`localStorage['xnote:debuglog']`), as the test tab shares it.
 
 ## 4. Reading a debug log
 
-The owner turns on Troubleshooting → Record a debug log, reads until something goes wrong, presses Alt + Shift + M, and hands over the file. Each line is a time, a type and its data (`debuglog.ts`):
+The owner turns on Troubleshooting → Record a debug log, reads until something goes wrong, presses the mark key, and hands over the file. Each line is a time, a type and its data (`debuglog.ts`):
 
 - `start`, `page`, `state` (xnote's classes on `<html>`), `list` (a list seen anew: its entries and lanes), `click`, `error`, `MARK`.
 - `removed`: entries X took out of its list. `hidden`: a card on screen that now has no height, with xnote's marks on it (`retweet`, `promoted` …: a switch hid it late). `unmount`: a card on screen left the page while its entry stayed. `lane`: a card on screen changed lanes.

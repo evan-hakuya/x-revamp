@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compare, type Card } from './debuglog.ts'
+import { compare, keyOf, showKey, type Card } from './debuglog.ts'
 
 const card = (top: number, h = 300, lane = '0', marks = ''): Card => ({ h, top, lane, marks })
 
@@ -17,4 +17,12 @@ test('reports what happened to the cards on screen, and entries X took out', () 
 test('nothing to report when nothing changed', () => {
   const cards = new Map([['a', card(100)]])
   assert.deepEqual(compare(cards, new Map(cards), ['a'], ['a'], 1000), [])
+})
+
+test('a mark key is kept by its place and shown as the platform writes it', () => {
+  const combo = keyOf({ ctrlKey: false, altKey: true, shiftKey: true, metaKey: false, code: 'KeyM' })
+  assert.equal(combo, 'Alt+Shift+KeyM')
+  assert.equal(showKey(combo, true), '⌥⇧M')
+  assert.equal(showKey(combo, false), 'Alt+Shift+M')
+  assert.equal(showKey('Ctrl+Meta+Digit1', true), '⌃⌘1')
 })

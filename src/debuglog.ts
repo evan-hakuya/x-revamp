@@ -11,6 +11,21 @@ const KEY = 'xnote:debuglog'
 const MAX = 3000 // entries kept, the oldest go first
 export type LogEntry = [time: number, type: string, data?: unknown]
 
+const MODIFIERS = [['ctrlKey', 'Ctrl', '⌃'], ['altKey', 'Alt', '⌥'], ['shiftKey', 'Shift', '⇧'], ['metaKey', 'Meta', '⌘']] as const
+
+/** A key press as the setting keeps it, such as "Alt+Shift+KeyM"; by the key's place, so it holds in any layout. */
+export function keyOf(event: Pick<KeyboardEvent, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey' | 'code'>) {
+  return [...MODIFIERS.filter(([flag]) => event[flag]).map(([, name]) => name), event.code].join('+')
+}
+
+/** How a key press reads: "⌥⇧M" on a Mac, "Alt+Shift+M" elsewhere. */
+export function showKey(combo: string, mac = /Mac|iP(hone|ad)/.test(navigator.platform)) {
+  const parts = combo.split('+')
+  const key = parts.pop()!.replace(/^(Key|Digit)/, '')
+  const mods = MODIFIERS.filter(([, name]) => parts.includes(name)).map(([, name, symbol]) => (mac ? symbol : name))
+  return mac ? mods.join('') + key : [...mods, key].join('+')
+}
+
 /** A card drawn now: its height and top in the window, its lane, and xnote's marks on it. */
 export type Card = { h: number; top: number; lane: string; marks: string }
 
@@ -79,9 +94,11 @@ export function installDebugLog(store: Store) {
     log('click', what?.getAttribute('aria-label') ?? what?.getAttribute('href') ?? target?.tagName)
   }, { capture: true })
   addEventListener('error', (event) => log('error', String(event.message).slice(0, 200)))
-  // The moment the user saw something wrong: Alt + Shift + M.
+  // The moment the user saw something wrong, by the key the user chose; not while typing.
   addEventListener('keydown', (event) => {
-    if (!store.get().debugLog || !event.altKey || !event.shiftKey || event.code !== 'KeyM') return
+    const { debugLog, debugMarkKey } = store.get()
+    if (!debugLog || keyOf(event) !== debugMarkKey) return
+    if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return
     event.preventDefault()
     log('MARK')
     const note = Object.assign(document.createElement('div'), { textContent: 'xnote ● MARK' })

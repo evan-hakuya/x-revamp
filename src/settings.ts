@@ -58,6 +58,7 @@ export const defaults = {
   downloadExternal: false, // single files go to the browser's download API, where a downloader extension may take them
   downloadNameTemplate: '{{authorID}}-{{tweetID}}-{{index}}',
   debugLog: false, // records what happens to the timeline, for finding a problem (debuglog.ts)
+  debugMarkKey: 'Alt+Shift+KeyM', // marks the moment in the debug log: modifiers and KeyboardEvent.code
   // The choices of the share window, remembered between uses; they are not in the settings window.
   shareReply: true,
   shareRetweet: true,

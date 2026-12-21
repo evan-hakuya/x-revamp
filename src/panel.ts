@@ -1,5 +1,6 @@
 import { t, type MessageKey } from './i18n.ts'
 import type { DebugLog } from './debuglog.ts'
+import { keyOf, showKey } from './debuglog.ts'
 import { onPageChange } from './page.ts'
 import type { ResumeSwitch } from './resume.ts'
 import { defaults, GROUPS, type Settings, type Store } from './settings.ts'
@@ -102,7 +103,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
   },
   { title: 'catBackup', icon: 'icon-download', sections: [] }, // filled by backup()
   // The magnifier: X has no icon of a tool or a bug in its settings.
-  { title: 'catDebug', icon: 'icon-search', sections: [{ title: 'subDebugLog', keys: ['debugLog'] }] }, // and troubleshoot()
+  { title: 'catDebug', icon: 'icon-search', sections: [{ title: 'subDebugLog', keys: ['debugLog', 'debugMarkKey'] }] }, // and troubleshoot()
 ]
 // Among the floating buttons the switches say what shows, so these two read the other way round.
 const inverted: (keyof Settings)[] = ['hideGrokDock', 'hideChatDrawer']
@@ -112,6 +113,7 @@ const limits: Record<KeysOf<number>, [number, number]> = { cardMinWidth: [160, 8
 const hints: Partial<Record<keyof Settings, MessageKey>> = {
   enabled: 'enabledHint',
   debugLog: 'debugLogHint',
+  debugMarkKey: 'debugMarkKeyHint',
   birdLogo: 'classicHint',
   hideThreadReplies: 'shareSameHint',
   hideQuotes: 'shareSameHint',
@@ -321,6 +323,18 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
       input.valueAsNumber = next
       store.set(key as KeysOf<number>, next)
     })
+  } else if (key === 'debugMarkKey') {
+    // Records the next key pressed with a modifier; a key alone is one of X's shortcuts.
+    input.type = 'text'
+    input.readOnly = true
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab' || ['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return
+      event.preventDefault()
+      if (event.key === 'Escape') return input.blur()
+      if (!event.ctrlKey && !event.altKey && !event.metaKey) return
+      store.set('debugMarkKey', keyOf(event))
+      input.value = showKey(keyOf(event))
+    })
   } else {
     if (key !== 'downloadNameTemplate') text.append(el('small', t('namesHint')))
     input.type = 'text'
@@ -333,7 +347,7 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     const next = values[key]
     if (typeof next === 'boolean') input.checked = isOn(values, key)
     else if (typeof next === 'number') input.valueAsNumber = next
-    else input.value = next
+    else input.value = key === 'debugMarkKey' ? showKey(next) : next
   })
   label.append(text, input)
   // A label controls its first labelable element; the switch goes first so the Clear button does not take the label.
