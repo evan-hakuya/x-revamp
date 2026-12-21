@@ -4,8 +4,6 @@ import { checksFor, label } from './selftest-checks.ts'
 import { RESUME, interactions, PLAYBOOK, rememberPlace, samePlace, STOPS, visit } from './selftest-tour.ts'
 import { createStore, defaults, type Settings, type Store } from './settings.ts'
 
-declare const GM_registerMenuCommand: ((name: string, run: () => void) => unknown) | undefined
-
 export type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 export type Outcome = string | null // null: as it should be; 'skip' or 'skip: why': cannot tell here; another string: what is wrong
 type When = (path: string, stop: string) => boolean
@@ -200,11 +198,13 @@ function report(results: Result[]) {
 }
 
 /**
- * "xnote self-check" in the userscript manager's menu opens a tab that tests itself. For scripted
+ * Returns what opens a tab that tests itself, for the button under Troubleshooting. For scripted
  * runs, xnoteSelfTest() does so in the tab it is called in; the rows end up in xnoteSelfTestResults.
  */
 export function installSelfTest(store: Store, isBroken: () => boolean, resume: Resume) {
   const page = pageWindow() as Window & { xnoteSelfTest?: () => void; xnoteSelfTestResults?: Result[] }
+  // From a click in the page: the browser lets it open a tab.
+  const open = () => void page.open('/home', SELF_TEST_TAB)
   if (page.name === SELF_TEST_TAB) {
     const start = async () => {
       const pill = Object.assign(document.createElement('div'), { id: 'xnote-selftest-progress' })
@@ -218,21 +218,12 @@ export function installSelfTest(store: Store, isBroken: () => boolean, resume: R
     }
     if (document.readyState === 'complete') void start()
     else addEventListener('load', () => void start(), { once: true })
-    return
+    return open
   }
   page.xnoteSelfTest = () => {
     page.name = SELF_TEST_TAB
     sessionStorage.removeItem(KEY)
     location.assign('/home')
   }
-  if (typeof GM_registerMenuCommand !== 'function') return
-  GM_registerMenuCommand(t('selfTest'), () => {
-    const start = Object.assign(document.createElement('button'), { textContent: t('selfTestStart') })
-    const dialog = openDialog(t('selfTest'), [Object.assign(document.createElement('p'), { textContent: t('selfTestIntro') }), start])
-    // A click in the page: the browser blocks a new tab from the manager's menu.
-    start.onclick = () => {
-      dialog.close()
-      page.open('/home', SELF_TEST_TAB)
-    }
-  })
+  return open
 }

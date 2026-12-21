@@ -8,7 +8,7 @@ Three layers, cheapest first. Run them in order: a failing layer makes the next 
 
 ## 2. Self-check (`src/selftest.ts`)
 
-The userscript manager's menu → **xnote self-check** → Start. A new tab opens, goes through X by itself for about four minutes, and shows one table. Keep that tab in front: X stands still in a hidden one.
+xnote's settings → **Troubleshooting** → xnote self-check → Start. A new tab opens, goes through X by itself for about four minutes, and shows one table. Keep that tab in front: X stands still in a hidden one.
 
 An agent's tab counts as hidden when its window is behind others, even if `document.visibilityState` says visible: the browser then draws a frame every few seconds, and the checks that keep the feed in place fail. CDP `Page.bringToFront` before the run, and again now and then, keeps it drawn.
 
@@ -44,3 +44,12 @@ Name the test tab `xnote-selftest-manual` first (in the page: `name = 'xnote-sel
 6. Scroll Home five screens → no lane stays blank at the bottom; X's placeholders sit in the same columns.
 7. Photo popup → it never shows full-window first, also in slow motion.
 8. Dark theme → steps 2 and 4 again.
+9. `debugLog` → on, scroll Home and open a popup: the log shows `start`, `list`, the clicks and the pages; Alt + Shift + M shows "xnote ● MARK" and adds `MARK`; a card set to `display: none` on screen adds `hidden`. Off: nothing more is added. Clear the log after (`localStorage['xnote:debuglog']`), as the test tab shares it.
+
+## 4. Reading a debug log
+
+The owner turns on Troubleshooting → Record a debug log, reads until something goes wrong, presses Alt + Shift + M, and hands over the file. Each line is a time, a type and its data (`debuglog.ts`):
+
+- `start`, `page`, `state` (xnote's classes on `<html>`), `list` (a list seen anew: its entries and lanes), `click`, `error`, `MARK`.
+- `removed`: entries X took out of its list. `hidden`: a card on screen that now has no height, with xnote's marks on it (`retweet`, `promoted` …: a switch hid it late). `unmount`: a card on screen left the page while its entry stayed. `lane`: a card on screen changed lanes.
+- `jump`: the page moved 40px or more with no wheel, key or touch of the user's in the 500ms before; `by` is the stack of the last `scrollTo`/`scrollBy` (X's file names, or the userscript's), or none when the page got shorter.

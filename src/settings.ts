@@ -57,6 +57,7 @@ export const defaults = {
   shareImage: true, // "Share as image" in a post's ··· menu
   downloadExternal: false, // single files go to the browser's download API, where a downloader extension may take them
   downloadNameTemplate: '{{authorID}}-{{tweetID}}-{{index}}',
+  debugLog: false, // records what happens to the timeline, for finding a problem (debuglog.ts)
   // The choices of the share window, remembered between uses; they are not in the settings window.
   shareReply: true,
   shareRetweet: true,

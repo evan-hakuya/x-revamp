@@ -1,4 +1,5 @@
 import { t, type MessageKey } from './i18n.ts'
+import type { DebugLog } from './debuglog.ts'
 import { onPageChange } from './page.ts'
 import type { ResumeSwitch } from './resume.ts'
 import { defaults, GROUPS, type Settings, type Store } from './settings.ts'
@@ -100,6 +101,8 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     ],
   },
   { title: 'catBackup', icon: 'icon-download', sections: [] }, // filled by backup()
+  // The magnifier: X has no icon of a tool or a bug in its settings.
+  { title: 'catDebug', icon: 'icon-search', sections: [{ title: 'subDebugLog', keys: ['debugLog'] }] }, // and troubleshoot()
 ]
 // Among the floating buttons the switches say what shows, so these two read the other way round.
 const inverted: (keyof Settings)[] = ['hideGrokDock', 'hideChatDrawer']
@@ -108,6 +111,7 @@ const limits: Record<KeysOf<number>, [number, number]> = { cardMinWidth: [160, 8
 // A line of explanation below the name of a setting.
 const hints: Partial<Record<keyof Settings, MessageKey>> = {
   enabled: 'enabledHint',
+  debugLog: 'debugLogHint',
   birdLogo: 'classicHint',
   hideThreadReplies: 'shareSameHint',
   hideQuotes: 'shareSameHint',
@@ -207,7 +211,7 @@ const CSS = `
 /* A page's rows show behind its row, and all of them while searching. */
 #xnote-panel main:not(.xnote-searching) :is(.xnote-page, .xnote-page-title) { display: none; }
 #xnote-panel main.xnote-searching :is(.xnote-drill, section > h3) { display: none; }
-#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-miss) { display: none !important; }
+#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-tools, .xnote-miss) { display: none !important; }
 #xnote-panel main > .xnote-opened > :not(.xnote-open) { display: none !important; }
 #xnote-panel main > .xnote-opened > .xnote-open { display: block !important; }
 
@@ -245,7 +249,7 @@ const CSS = `
 #xnote-panel details dt { font-family: ui-monospace, Menlo, monospace; }
 #xnote-panel [role="status"] { margin: 0; padding: 12px 16px; color: var(--x-border-destructive, rgb(244, 33, 46)); }
 #xnote-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; resize: vertical; font: 12px/16px ui-monospace, Menlo, monospace; }
-#xnote-panel .xnote-backup > small { padding: 0 16px; }
+#xnote-panel :is(.xnote-backup, .xnote-tools) > small { display: block; padding: 0 16px; }
 #xnote-panel .xnote-backup > textarea { width: calc(100% - 32px); margin: 8px 16px 0; }
 #xnote-panel .xnote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
 #xnote-panel .xnote-actions button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 9999px; font-weight: 700; }
@@ -374,20 +378,55 @@ function groupRow(store: Store, group: keyof typeof GROUPS) {
 }
 
 /** Export the settings as JSON to copy or download; import them from pasted text or a file. */
-function backup(store: Store) {
-  const actions = (...nodes: Node[]) => {
-    const box = el('div')
-    box.className = 'xnote-actions'
-    box.append(...nodes)
-    return box
-  }
-  const button = (key: MessageKey, run: () => void) => {
-    const node = el('button', t(key))
-    node.type = 'button'
-    node.addEventListener('click', run)
-    return node
-  }
+const actions = (...nodes: Node[]) => {
+  const box = el('div')
+  box.className = 'xnote-actions'
+  box.append(...nodes)
+  return box
+}
+const button = (key: MessageKey, run: () => void) => {
+  const node = el('button', t(key))
+  node.type = 'button'
+  node.addEventListener('click', run)
+  return node
+}
 
+/** Hands the user a file of `text`. */
+function saveFile(text: string, name: string, type: string) {
+  const link = el('a')
+  link.href = URL.createObjectURL(new Blob([text], { type }))
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+}
+
+export type Tools = { log: DebugLog; selfTest: () => void }
+
+/** Below the debug log's switch: what it holds, and the self-check. */
+function troubleshoot(tools: Tools) {
+  const status = el('output')
+  const refresh = () => (status.textContent = t('debugCount').replace('{n}', String(tools.log.count())))
+  refreshers.push(refresh)
+  const copy = button('copyText', () => {
+    navigator.clipboard.writeText(tools.log.text()).then(() => (status.textContent = t('copied')), refresh)
+  })
+  const download = button('downloadFile', () => saveFile(tools.log.text(), `xnote-debug-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}.log`, 'text/plain'))
+  const clear = button('clearCache', () => {
+    tools.log.clear()
+    refresh()
+  })
+  const box = el('div')
+  box.className = 'xnote-tools'
+  box.append(
+    actions(copy, download, clear, status),
+    el('h3', t('selfTest')),
+    el('small', t('selfTestIntro')),
+    actions(button('selfTestStart', tools.selfTest)),
+  )
+  return box
+}
+
+function backup(store: Store) {
   const exported = el('textarea')
   exported.readOnly = true
   exported.setAttribute('aria-label', t('subExport'))
@@ -402,13 +441,7 @@ function backup(store: Store) {
       () => ((shown.open = true), exported.select()), // no clipboard access: leave it selected to copy by hand
     )
   })
-  const download = button('downloadFile', () => {
-    const link = el('a')
-    link.href = URL.createObjectURL(new Blob([exported.value], { type: 'application/json' }))
-    link.download = 'xnote-settings.json'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
-  })
+  const download = button('downloadFile', () => saveFile(exported.value, 'xnote-settings.json', 'application/json'))
 
   const pasted = el('textarea')
   pasted.spellcheck = false
@@ -459,7 +492,7 @@ function backup(store: Store) {
   ]
 }
 
-function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
+function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: Tools) {
   document.head.append(el('style', CSS))
 
   const dialog = el('dialog')
@@ -541,6 +574,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
       page.append(...backup(store))
       nav.append(el('hr')) // apart from the settings, as X sets off its own last group
     }
+    if (title === 'catDebug' && tools) page.append(troubleshoot(tools))
     const tab = el('button')
     tab.type = 'button'
     tab.innerHTML = xIcon(icon)
@@ -618,13 +652,13 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
   return dialog
 }
 
-export function installPanel(store: Store, getNotice: () => MessageKey | null, cache?: Cache) {
+export function installPanel(store: Store, getNotice: () => MessageKey | null, cache?: Cache, tools?: Tools) {
   let dialog: HTMLDialogElement | undefined
   const notice = el('p')
   notice.setAttribute('role', 'status')
 
   const open = () => {
-    dialog ??= createPanel(store, notice, cache)
+    dialog ??= createPanel(store, notice, cache, tools)
     for (const refresh of refreshers) refresh()
     const message = getNotice()
     notice.hidden = !message

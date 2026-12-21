@@ -11,6 +11,7 @@ import { installNavToggle } from './navtoggle.ts'
 import { installShareImage } from './share-image.ts'
 import { installPageToc } from './toc.ts'
 import { installSelfTest, selfTestStore } from './selftest.ts'
+import { installDebugLog } from './debuglog.ts'
 import { createStore } from './settings.ts'
 import { installTweaks } from './tweaks.ts'
 import { isSelfTestTab, keepRootClasses } from './page.ts'
@@ -29,10 +30,10 @@ installOverlay(store, masonry.isReadingPositionReady)
 installHoverPlay(store, preview)
 installTweaks(store)
 installFilters(store)
-installPanel(store, () => (masonry.isBroken() ? 'masonryBroken' : null), resume)
+const selfTest = installSelfTest(store, masonry.isBroken, resume)
+installPanel(store, () => (masonry.isBroken() ? 'masonryBroken' : null), resume, { log: installDebugLog(store), selfTest })
 installDock(store, resume)
 installNavToggle(store)
 installShareImage(store)
 installMediaDownload(store)
 installPageToc(store)
-installSelfTest(store, masonry.isBroken, resume)

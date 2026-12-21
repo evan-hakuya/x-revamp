@@ -10,7 +10,7 @@ import { ACTIONS, FOCAL, findRouter, MEDIA_TILE, MEDIA_VIEWER, MENU, MENU_ITEM, 
 // xnote's own buttons are clicked: never an item of a menu of X, a like, a follow or a post (ADR-0001).
 
 /** The switches only a person can check: this one hands a file to another program. */
-export const PLAYBOOK: Switch[] = ['downloadExternal']
+export const PLAYBOOK: Switch[] = ['downloadExternal', 'debugLog']
 export const RESUME = [
   { key: 'resumeForYou', tab: 0 },
   { key: 'resumeFollowing', tab: 1 },

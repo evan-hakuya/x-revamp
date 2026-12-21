@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { compare, type Card } from './debuglog.ts'
+
+const card = (top: number, h = 300, lane = '0', marks = ''): Card => ({ h, top, lane, marks })
+
+test('reports what happened to the cards on screen, and entries X took out', () => {
+  const before = new Map([['a', card(100)], ['b', card(200, 300, '1')], ['c', card(400)], ['d', card(2000)], ['e', card(500)]])
+  const after = new Map([['a', card(100, 0, '0', 'retweet')], ['b', card(200, 300, '0')], ['d', card(2000, 0)]])
+  const events = compare(before, after, ['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'c', 'd'], 1000)
+  assert.deepEqual(events.map(([type]) => type), ['removed', 'hidden', 'lane', 'unmount'])
+  assert.deepEqual(events[0]![1], { ids: ['e'], count: 1, items: 4 })
+  assert.deepEqual(events[1]![1], { id: 'a', top: 100, lane: '0', marks: 'retweet' })
+  // d was below the window, and e left with its entry: neither is reported as a card.
+})
+
+test('nothing to report when nothing changed', () => {
+  const cards = new Map([['a', card(100)]])
+  assert.deepEqual(compare(cards, new Map(cards), ['a'], ['a'], 1000), [])
+})
