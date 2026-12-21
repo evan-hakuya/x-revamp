@@ -102,8 +102,8 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     ],
   },
   { title: 'catBackup', icon: 'icon-download', sections: [] }, // filled by backup()
-  // The magnifier: X has no icon of a tool or a bug in its settings.
-  { title: 'catDebug', icon: 'icon-search', sections: [{ title: 'subDebugLog', keys: ['debugLog', 'debugMarkKey'] }] }, // and troubleshoot()
+  // The bug of X's own Troubleshooting, under its settings of chat.
+  { title: 'catDebug', icon: 'icon-bug', sections: [{ title: 'subDebugLog', keys: ['debugLog', 'debugMarkKey'] }] }, // and troubleshoot()
 ]
 // Among the floating buttons the switches say what shows, so these two read the other way round.
 const inverted: (keyof Settings)[] = ['hideGrokDock', 'hideChatDrawer']
