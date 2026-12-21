@@ -13,6 +13,8 @@ export const X_ICONS = {
   'icon-close-md': '<path d="M18.7 6.7 13.42 12l5.3 5.3-1.42 1.4-5.3-5.29-5.28 5.3-1.42-1.42L10.6 12 5.3 6.7l1.42-1.4L12 10.58l5.3-5.3z"/>',
   'icon-chevron-right-md': '<path d="M17.41 12 10 19.41 8.59 18l6-6-6-6L10 4.59z"/>',
   'icon-search': '<path d="M10.75 1.75a9 9 0 0 1 7.03 14.62l4.43 4.42-1.42 1.42-4.42-4.43a9 9 0 1 1-5.62-16.03m0 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14" fill-rule="evenodd" clip-rule="evenodd"/>',
+  // Copied on 2026-12-21 from "More resources" in X's settings.
+  'icon-more-dots-hor-circle': '<path d="M8 10.75a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5m4 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5m4 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5"/><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16" fill-rule="evenodd" clip-rule="evenodd"/>',
   // Copied on 2026-12-21 from Troubleshooting in X's settings of chat.
   'icon-bug': '<path d="M12 2a5 5 0 0 1 5 5v.34a3.5 3.5 0 0 1 1.76 1.9l2.18-1.13.92 1.78L19 11.37V13h3v2h-3q0 .8-.18 1.55l3.04 1.56-.92 1.78-2.84-1.46a7 7 0 0 1-12.2 0L3.06 19.9l-.92-1.78 3.04-1.55A7 7 0 0 1 5 15H2v-2h3v-1.65L2.14 9.9l.92-1.78 2.18 1.12A3.5 3.5 0 0 1 7 7.33V7a5 5 0 0 1 5-5M9.61 9A6 6 0 0 0 8 9.1a1.5 1.5 0 0 0-.9.89 6 6 0 0 0-.09 1.62V15a5 5 0 0 0 10 0v-3.39a6 6 0 0 0-.1-1.62 1.5 1.5 0 0 0-.89-.9A6 6 0 0 0 14.4 9zM12 4a3 3 0 0 0-3 3h6a3 3 0 0 0-3-3" fill-rule="evenodd" clip-rule="evenodd"/>',
 } as const

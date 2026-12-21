@@ -2,6 +2,7 @@ import { t, type MessageKey } from './i18n.ts'
 import type { DebugLog } from './debuglog.ts'
 import { keyOf, showKey } from './debuglog.ts'
 import { onPageChange } from './page.ts'
+import pkg from '../package.json' with { type: 'json' }
 import type { ResumeSwitch } from './resume.ts'
 import { defaults, GROUPS, type Settings, type Store } from './settings.ts'
 import { MORE } from './x.ts'
@@ -104,6 +105,8 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
   { title: 'catBackup', icon: 'icon-download', sections: [] }, // filled by backup()
   // The bug of X's own Troubleshooting, under its settings of chat.
   { title: 'catDebug', icon: 'icon-bug', sections: [{ title: 'subDebugLog', keys: ['debugLog', 'debugMarkKey'] }] }, // and troubleshoot()
+  // X's own "More resources", which holds its About.
+  { title: 'catAbout', icon: 'icon-more-dots-hor-circle', sections: [] }, // filled by about()
 ]
 // Among the floating buttons the switches say what shows, so these two read the other way round.
 const inverted: (keyof Settings)[] = ['hideGrokDock', 'hideChatDrawer']
@@ -213,7 +216,7 @@ const CSS = `
 /* A page's rows show behind its row, and all of them while searching. */
 #xnote-panel main:not(.xnote-searching) :is(.xnote-page, .xnote-page-title) { display: none; }
 #xnote-panel main.xnote-searching :is(.xnote-drill, section > h3) { display: none; }
-#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-tools, .xnote-miss) { display: none !important; }
+#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-tools, .xnote-about, .xnote-miss) { display: none !important; }
 #xnote-panel main > .xnote-opened > :not(.xnote-open) { display: none !important; }
 #xnote-panel main > .xnote-opened > .xnote-open { display: block !important; }
 
@@ -252,6 +255,12 @@ const CSS = `
 #xnote-panel [role="status"] { margin: 0; padding: 12px 16px; color: var(--x-border-destructive, rgb(244, 33, 46)); }
 #xnote-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; resize: vertical; font: 12px/16px ui-monospace, Menlo, monospace; }
 #xnote-panel :is(.xnote-backup, .xnote-tools) > small { display: block; padding: 0 16px; }
+#xnote-panel .xnote-about > p { margin: 0; padding: 12px 16px; color: var(--fg2); }
+#xnote-panel .xnote-about dl { display: grid; grid-template-columns: max-content 1fr; gap: 12px 32px; margin: 0; padding: 4px 16px 12px; }
+#xnote-panel .xnote-about :is(dt, dd) { margin: 0; }
+#xnote-panel .xnote-about dt { color: var(--fg2); }
+#xnote-panel .xnote-about a { color: var(--brand); text-decoration: none; }
+#xnote-panel .xnote-about a:hover { text-decoration: underline; }
 #xnote-panel .xnote-backup > textarea { width: calc(100% - 32px); margin: 8px 16px 0; }
 #xnote-panel .xnote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
 #xnote-panel .xnote-actions button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 9999px; font-weight: 700; }
@@ -440,6 +449,36 @@ function troubleshoot(tools: Tools) {
   return box
 }
 
+const REPO = 'https://github.com/evan-hakuya/xnote'
+
+/** What xnote is: its version, where it lives and where to tell about a problem. */
+function about() {
+  const box = el('div')
+  box.className = 'xnote-about'
+  const list = el('dl')
+  const link = (href: string, text = href.replace('https://', '')) => {
+    const a = el('a', text)
+    a.href = href
+    a.target = '_blank'
+    a.rel = 'noopener'
+    return a
+  }
+  const rows: [MessageKey, Node | string][] = [
+    ['aboutVersion', `v${pkg.version}`],
+    ['aboutHome', link(REPO)],
+    ['aboutReleases', link(`${REPO}/releases`)],
+    ['aboutIssues', link(`${REPO}/issues`)],
+    ['aboutLicense', pkg.license],
+  ]
+  for (const [key, value] of rows) {
+    const dd = el('dd')
+    dd.append(value)
+    list.append(el('dt', t(key)), dd)
+  }
+  box.append(el('p', t('aboutText')), list)
+  return box
+}
+
 function backup(store: Store) {
   const exported = el('textarea')
   exported.readOnly = true
@@ -589,6 +628,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
       nav.append(el('hr')) // apart from the settings, as X sets off its own last group
     }
     if (title === 'catDebug' && tools) page.append(troubleshoot(tools))
+    if (title === 'catAbout') page.append(about())
     const tab = el('button')
     tab.type = 'button'
     tab.innerHTML = xIcon(icon)
