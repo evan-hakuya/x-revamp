@@ -111,6 +111,24 @@ export function laneOverhang(measurements: Virtualizer['measurementsCache'], lan
 type Measurement = NonNullable<Virtualizer['measurementsCache'][number]>
 
 /**
+ * X keeps the lanes by a card's place in the list, not by its key. When it puts an entry in or
+ * takes one out, every card after it would get its neighbour's lane, and cards on screen jump far
+ * away. So before X takes such options, each card's lane moves to its new place; a new card has
+ * none yet, and X gives it the shortest lane.
+ */
+export function lanesFollowCards(v: Virtualizer, options: Virtualizer['options']) {
+  const { count, getItemKey } = options as { count?: number; getItemKey?: (index: number) => unknown }
+  if (!v.laneAssignments || !count || !getItemKey || !v.measurementsCache.length) return
+  if (count === v.options.count && getItemKey === v.options.getItemKey) return
+  const lanes = new Map(v.measurementsCache.map((m) => [m?.key, m?.lane]))
+  for (let index = 0; index < count; index++) {
+    const lane = lanes.get(getItemKey(index))
+    if (lane === undefined) v.laneAssignments.delete(index)
+    else v.laneAssignments.set(index, lane)
+  }
+}
+
+/**
  * Whether X should move the page by a card's change of height. X moves it for every card above the
  * window, which is right in one column; in lanes a card moves only the cards below it in its own
  * lane, so only a card in the lane of the first one in the window (the one the user is at) counts.
@@ -141,6 +159,7 @@ export function keepLanes(v: Virtualizer, changed: () => void, overhang: (px: nu
   }
   v.setOptions = (options) => {
     own = options
+    if (want && want.lanes > 1) lanesFollowCards(v, options)
     // X's own rule, with the lane of the card added (movesPlace); X's own as is in one lane.
     v.shouldAdjustScrollPositionOnItemSizeChange = want && want.lanes > 1 ? (card, _delta, instance) => {
       const offset = instance.getScrollOffset()

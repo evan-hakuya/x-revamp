@@ -51,5 +51,6 @@ Name the test tab `xnote-selftest-manual` first (in the page: `name = 'xnote-sel
 The owner turns on Troubleshooting → Record a debug log, reads until something goes wrong, presses the mark key, and hands over the file. Each line is a time, a type and its data (`debuglog.ts`):
 
 - `start`, `page`, `state` (xnote's classes on `<html>`), `list` (a list seen anew: its entries and lanes), `click`, `error`, `MARK`.
+- `added`: entries X put in before ones it had, from place `at` on; the next page at the end is not logged.
 - `removed`: entries X took out of its list. `hidden`: a card on screen that now has no height, with xnote's marks on it (`retweet`, `promoted` …: a switch hid it late). `unmount`: a card on screen left the page while its entry stayed. `lane`: a card on screen changed lanes.
 - `jump`: the page moved 40px or more with no wheel, key or touch of the user's in the 500ms before; `by` is the stack of the last `scrollTo`/`scrollBy` (X's file names, or the userscript's), or none when the page got shorter.

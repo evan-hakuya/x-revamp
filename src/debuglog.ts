@@ -31,13 +31,17 @@ export type Card = { h: number; top: number; lane: string; marks: string }
 
 /**
  * What changed between two looks at the timeline that a reader would notice: a card on screen that
- * got no height, left the page or changed lanes, and entries X took out of its list.
+ * got no height, left the page or changed lanes, and entries X took out of its list or put in
+ * before one it had (more posts at the end are only the next page).
  */
 export function compare(before: Map<string, Card>, after: Map<string, Card>, beforeItems: string[], afterItems: string[], height: number) {
   const events: [string, unknown][] = []
   const kept = new Set(afterItems)
   const removed = beforeItems.filter((id) => !kept.has(id))
   if (removed.length) events.push(['removed', { ids: removed.slice(0, 10), count: removed.length, items: afterItems.length }])
+  const known = new Set(beforeItems)
+  const added = afterItems.filter((id, at) => !known.has(id) && afterItems.slice(at).some((next) => known.has(next)))
+  if (added.length) events.push(['added', { ids: added.slice(0, 10), count: added.length, at: afterItems.indexOf(added[0]!), items: afterItems.length }])
   for (const [id, was] of before) {
     if (!(was.h > 0 && was.top < height && was.top + was.h > 0)) continue // not on screen
     const now = after.get(id)

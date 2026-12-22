@@ -19,6 +19,13 @@ test('nothing to report when nothing changed', () => {
   assert.deepEqual(compare(cards, new Map(cards), ['a'], ['a'], 1000), [])
 })
 
+test('reports entries X put in between, not the next page at the end', () => {
+  const none = new Map<string, Card>()
+  assert.deepEqual(compare(none, none, ['a', 'b'], ['a', 'x', 'b', 'c'], 1000), [['added', { ids: ['x'], count: 1, at: 1, items: 4 }]])
+  assert.deepEqual(compare(none, none, ['a'], ['a', 'b'], 1000), [])
+  assert.deepEqual(compare(none, none, [], ['a', 'b'], 1000), [])
+})
+
 test('a mark key is kept by its place and shown as the platform writes it', () => {
   const combo = keyOf({ ctrlKey: false, altKey: true, shiftKey: true, metaKey: false, code: 'KeyM' })
   assert.equal(combo, 'Alt+Shift+KeyM')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { columnsFor, keepLanes, laneOverhang, movesPlace, placementOf, restoredLanes, seedPlacement } from './masonry.ts'
+import { columnsFor, keepLanes, laneOverhang, lanesFollowCards, movesPlace, placementOf, restoredLanes, seedPlacement } from './masonry.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Virtualizer } from './x.ts'
 
@@ -119,4 +119,17 @@ test('a new list of a feed gets the lanes and sizes the cards had', () => {
   v.itemSizeCache.set('b', 520) // X measured it again: that size stays
   assert.equal(seedPlacement(v as never, saved, 2, done), false)
   assert.equal(seedPlacement(v as never, saved, 3, new Set()), false) // other lanes: nothing to hand back
+})
+
+test('cards keep their lanes when X puts an entry in or takes one out', () => {
+  const of = (keys: string[]) => ({ count: keys.length, getItemKey: (index: number) => keys[index] })
+  const v = {
+    options: of(['a', 'b', 'c', 'd']),
+    measurementsCache: [{ key: 'a', lane: 0 }, { key: 'b', lane: 1 }, { key: 'c', lane: 1 }, { key: 'd', lane: 0 }],
+    laneAssignments: new Map([[0, 0], [1, 1], [2, 1], [3, 0]]),
+  }
+  lanesFollowCards(v as never, of(['a', 'new', 'b', 'c', 'd']))
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => v.laneAssignments.get(i)), [0, undefined, 1, 1, 0]) // X picks the new one's lane
+  lanesFollowCards(v as never, of(['a', 'c', 'd']))
+  assert.deepEqual([0, 1, 2].map((i) => v.laneAssignments.get(i)), [0, 1, 0])
 })

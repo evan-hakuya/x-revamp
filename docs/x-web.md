@@ -92,6 +92,8 @@ X 用 TanStack Router。实例在 React 根附近某个组件的 `props.router`�
 
 回到时间线时 X 新建一个 `Virtualizer`，带一列和它存下的尺寸；xnote 用 `interceptOptions` 从构造起就给它 lanes（`restoredLanes`），再把离开时各卡的列和高度还给它（`seedPlacement`）。
 
+`laneAssignments` 按序号存列，不按 key。X 在列表中间插入或取走一条时，后面每张卡都会拿到相邻卡的列；xnote 在 X 传入新选项前按 key 重排（`lanesFollowCards`）。
+
 ## 功能开关
 
 `window.__INITIAL_DATA__.featureSwitchPayload.features` 只有二十几个开关，没有旧版的 `rweb_media_carousel_enabled`、`responsive_web_native_emojis_enabled`、`rweb_age_assurance_flow_enabled`、`responsive_web_nfl_enabled`。
