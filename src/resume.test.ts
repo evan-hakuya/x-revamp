@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addAnswer, answerFrom, commit, fromFirst, newIn, postsIn, seenOnly, timelineOf, trimAround, withNewer } from './resume.ts'
+import { addAnswer, answerFrom, commit, dropKnown, fromFirst, newIn, postsIn, seenOnly, timelineOf, trimAround, withNewer } from './resume.ts'
 
 const cursor = (type: 'Top' | 'Bottom', value: string) => ({
   entry_id: `cursor-${type.toLowerCase()}-${value}`,
@@ -46,6 +46,15 @@ test('counts the posts of a copy, each post of a conversation too', () => {
   const conversation = { entry_id: 'home-conversation-1', content: { items: [{}, {}, {}] } }
   const saved = fromFirst(answer(post('1'), conversation, { entry_id: 'who-to-follow-2' }), 0)
   assert.equal(postsIn(saved), 4)
+})
+
+test('posts X already lists are taken out of its next page', () => {
+  const page = answer(post('3'), post('8'), post('2'), cursor('Bottom', 'b2'))
+  assert.equal(dropKnown(page, [post('9'), post('8')]), true)
+  assert.deepEqual(ids(JSON.stringify(page)), ['tweet-3', 'tweet-2', 'cursor-bottom-b2'])
+  assert.equal(dropKnown(page, [post('9')]), false)
+  assert.equal(dropKnown(page, [post('3'), post('2')]), true)
+  assert.deepEqual(ids(JSON.stringify(page)), ['cursor-bottom-b2'])
 })
 
 test('keeps the posts around the one the user is at', () => {

@@ -271,6 +271,11 @@ export function timelineEntries(li: Element): { entry_id?: string }[] {
   return fibers(li).map((fiber) => fiber.memoizedProps?.items).find(Array.isArray) ?? []
 }
 
+/** What X's list calls near its end, to get the next page. */
+export function nearEndOf(li: Element): (() => void) | undefined {
+  return fibers(li).map((fiber) => fiber.memoizedProps?.onNearEnd).find((call) => typeof call === 'function')
+}
+
 /**
  * Opens X's media viewer above the current page, as X's own links do: the page stays, with the
  * viewer in its "@modal" search field, and the address bar shows the viewer's path (a route mask).

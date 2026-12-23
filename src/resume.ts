@@ -1,7 +1,7 @@
 import { isSelfTestTab } from './page.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Settings, Store } from './settings.ts'
-import { findVirtualizer, POST, timelineEntries, TIMELINE_ITEM } from './x.ts'
+import { findVirtualizer, nearEndOf, POST, timelineEntries, TIMELINE_ITEM } from './x.ts'
 
 // The page's own window: with grants the userscript manager hands out a proxy, and a fetch set on
 // the proxy is not the one X calls.
@@ -165,6 +165,21 @@ export function newIn(saved: Saved, json: any) {
   return without(parts(json).entries, saved.entries)
 }
 
+/**
+ * Takes the entries X's list already has out of an answer with older posts. X would move such a
+ * post from its place to the list's end: every card below it in its lane moves up, and the page
+ * jumps. The cursors stay. Returns whether the answer changed.
+ */
+export function dropKnown(json: any, known: { entry_id?: string }[]) {
+  const ids = new Set(known.map((entry) => entry.entry_id))
+  const again = new Set(parts(json).entries.filter((entry) => ids.has(entry.entry_id)))
+  if (!again.size) return false
+  for (const instruction of instructionsOf(json)!) {
+    if (instruction.__typename === 'TimelineAddEntries') instruction.entries = instruction.entries.filter((entry: Entry) => !again.has(entry))
+  }
+  return true
+}
+
 // IndexedDB, because a copy of a timeline is far larger than localStorage allows.
 const DB = 'xnote'
 const STORE = 'timelines'
@@ -257,6 +272,17 @@ export function installResume(store: Store) {
 
   // The posts of X's first answer after a page load, by timeline, until X asks for newer posts.
   const waiting = new Map<string, Entry[]>()
+  // The bottom cursors X was given: a request with one of them asks for older posts.
+  const olderFrom = new Set<string | undefined>()
+  // X asks for the next page when its list grew or comes near its end again. After a page with
+  // nothing new neither happens, so the user's scrolling there asks, until X sends the request
+  // (it ignores the call while the last one is still being taken in).
+  let askOlder = false
+  addEventListener('wheel', () => {
+    if (!askOlder || location.pathname !== '/home' || document.documentElement.scrollHeight - innerHeight - scrollY > innerHeight * 1.75) return
+    const item = document.querySelector(TIMELINE_ITEM)
+    if (item) nearEndOf(item)?.()
+  }, { passive: true })
   const fresh = (key: string) => {
     const saved = copies.get(key)
     return saved && Date.now() - saved.savedAt < MAX_AGE ? saved : undefined
@@ -275,14 +301,17 @@ export function installResume(store: Store) {
       variables = body ? JSON.parse(body).variables : JSON.parse(new URL(url, location.href).searchParams.get('variables') ?? 'null')
     } catch {}
     const timeline = timelineOf(op, variables)
-    if (!timeline || !on(timeline.toggle)) return nativeFetch.call(this, input, init)
+    const resumes = !!timeline && on(timeline.toggle)
+    const { enabled, masonryHome } = store.get()
+    if (!timeline || !(resumes || (enabled && masonryHome))) return nativeFetch.call(this, input, init)
     const { key } = timeline
-    active = key
+    if (resumes) active = key
     const first = variables?.requestContext === 'launch'
     const cursor = typeof variables?.cursor === 'string' ? variables.cursor : undefined
+    if (olderFrom.has(cursor)) askOlder = false
     // X's first request can come before the stored copies are read, on a busy page: it waits for
     // them, or X gets its newest posts and the copy is lost.
-    if (first && !loaded) await loading
+    if (resumes && first && !loaded) await loading
 
     const response = await nativeFetch.call(this, input, init)
     let json: any
@@ -293,8 +322,18 @@ export function installResume(store: Store) {
       return response
     }
     let text: string | null = null
-    const saved = first ? fresh(key) : undefined
+    if (enabled && masonryHome && cursor && olderFrom.has(cursor)) {
+      const item = document.querySelector(TIMELINE_ITEM)
+      if (item && dropKnown(json, timelineEntries(item))) {
+        text = JSON.stringify(json)
+        // Not at once: a feed that ran dry gives many such pages in a row.
+        if (!parts(json).entries.length) setTimeout(() => (askOlder = true), 2000)
+      }
+    }
+    olderFrom.add(cursorOf(parts(json).bottom))
+    const saved = resumes && first ? fresh(key) : undefined
     if (saved) {
+      olderFrom.add(cursorOf(saved.bottom))
       // X gets the copy; the posts of its own answer wait for its next request for newer posts.
       waiting.set(key, newIn(saved, json))
       saved.pending = undefined
@@ -306,7 +345,7 @@ export function installResume(store: Store) {
       // The written copy held only posts the user saw.
       for (const entry of saved.entries) for (const id of postIdsOf(entry)) seen.add(id)
       text = answerFrom(saved)
-    } else {
+    } else if (resumes) {
       if (cursor && waiting.get(key)?.length && cursor === cursorOf(copies.get(key)?.top)) {
         json = withNewer(json, waiting.get(key)!)
         waiting.delete(key)

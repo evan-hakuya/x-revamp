@@ -94,6 +94,8 @@ X 用 TanStack Router。实例在 React 根附近某个组件的 `props.router`�
 
 `laneAssignments` 按序号存列，不按 key。X 在列表中间插入或取走一条时，后面每张卡都会拿到相邻卡的列；xnote 在 X 传入新选项前按 key 重排（`lanesFollowCards`）。
 
+推荐流的下一页常带着列表里已有的帖子。X 会把它从原位挪到末尾，再按窗口里第一张卡补一次滚动；多列时补不齐，页面会跳几百到几千像素。xnote 在 X 读到回答前去掉这些帖子（`resume.ts` 的 `dropKnown`）。整页都重复时，条数不变，X 不会再要下一页，所以隔 2 秒后由用户的下一次滚轮调用 X 列表自己的 `onNearEnd`。
+
 ## 功能开关
 
 `window.__INITIAL_DATA__.featureSwitchPayload.features` 只有二十几个开关，没有旧版的 `rweb_media_carousel_enabled`、`responsive_web_native_emojis_enabled`、`rweb_age_assurance_flow_enabled`、`responsive_web_nfl_enabled`。
