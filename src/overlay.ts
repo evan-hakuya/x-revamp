@@ -16,6 +16,8 @@ const WIDTH = `min(${POP.width}px, ${POP.vw}vw)`
 // :has() cannot hold another :has(). Known from its first frame by the black surface and its dark
 // part: the media and the post's buttons come only once the post has loaded, till then it was full-window.
 const VIEWPORT = '[data-slot="xds-modal-viewport"]:has(> * > * > [role="dialog"][class*="bg-black"] [data-theme="dark"])'
+// The line with a post's date and views, under its text.
+const DATE_LINE = 'html.xnote-overlay div:has(> a > time):has(> a[href$="/analytics"])'
 const CSS = `
 html.xnote-overlay ${VIEWPORT} { pointer-events: auto !important; justify-content: center !important; align-items: center !important; background: rgb(0 0 0 / 0.55); }
 html.xnote-overlay ${VIEWPORT} > * > * > [role="dialog"], dialog.xnote-media-preview {
@@ -27,6 +29,12 @@ html.xnote-overlay ${VIEWPORT} > * > * > [role="dialog"], dialog.xnote-media-pre
   background: #000 !important;
 }
 dialog.xnote-media-preview::backdrop { background: rgb(0 0 0 / 0.55); }
+/* In the 350px side column an edited post's date and views do not fit X's one line, and each part
+   broke in two: smaller they fit, and a longer language moves the views to the next line. */
+@container post (width < 340px) {
+  ${DATE_LINE} { flex-wrap: wrap; }
+  ${DATE_LINE} > a { white-space: nowrap; font-size: 13px; }
+}
 
 /* A post without media has no viewer, so X shows its real post page and xnote lays that out as
    the same popup (the "sheet"). A still copy of the feed lies above the page, with a hole of the
