@@ -1,3 +1,4 @@
+import { addCaptions } from './captions.ts'
 import { t } from './i18n.ts'
 import { createMediaToolbox } from './media-download.ts'
 import { addStyle } from './page.ts'
@@ -10,6 +11,10 @@ html:has(> body > dialog.xnote-media-preview[open]) { overflow:hidden !important
 .xnote-media-preview[open] { --counter-height:48px; display:grid; grid-template-rows:minmax(0, 1fr) var(--counter-height); }
 .xnote-media-track { grid-row:1; display:flex; min-width:0; min-height:0; overflow:auto hidden; direction:ltr; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; }
 .xnote-media-track > * { flex:0 0 100%; min-width:0; width:100%; height:100%; object-fit:contain; scroll-snap-align:center; }
+.xnote-media-track > div { position:relative; }
+.xnote-media-track > div > video { width:100%; height:100%; object-fit:contain; }
+/* A bar another extension adds next to a video, at its top left: kept off the close button. */
+.xnote-media-track > div > div:not([id]) { position:absolute !important; inset:0 0 auto 44px !important; }
 .xnote-media-preview button { position:absolute; grid-row:1; align-self:center; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:rgb(0 0 0 / 75%); color:white; cursor:pointer; }
 .xnote-media-preview button svg { display:block; width:20px; height:20px; fill:currentColor; }
 .xnote-media-preview button:hover { background:rgb(48 48 48 / 90%); }
@@ -20,7 +25,7 @@ html:has(> body > dialog.xnote-media-preview[open]) { overflow:hidden !important
 .xnote-media-preview output { grid-row:2; place-self:center; font:14px/1.4 sans-serif; outline:none; }
 `
 
-type Media = { kind: 'photo' | 'video'; url: string; alt: string; poster?: string; loop?: boolean }
+type Media = { kind: 'photo' | 'video'; url: string; alt: string; poster?: string; loop?: boolean; playlist?: string }
 type Entity = { type?: string; media_url_https?: string; ext_alt_text?: string; video_info?: { variants?: { content_type?: string; url?: string; bitrate?: number }[] } }
 
 // X has already supplied these media URLs with the post. Never reuse a blob URL:
@@ -33,7 +38,9 @@ export function entityMedia(entity: Entity): Media | undefined {
   if (!Array.isArray(variants)) return
   const best = variants.filter(v => v?.content_type === 'video/mp4' && typeof v.url === 'string' && v.url.startsWith('https://'))
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0]
-  if (best?.url) return { kind: 'video', url: best.url, alt: '', poster, loop: entity.type === 'animated_gif' }
+  // The MP4 has no captions; X's playlist of the same video lists them.
+  const playlist = variants.find(v => v?.content_type === 'application/x-mpegURL' && v.url?.startsWith('https://'))?.url
+  if (best?.url) return { kind: 'video', url: best.url, alt: '', poster, loop: entity.type === 'animated_gif', ...(playlist && { playlist }) }
 }
 
 export function mediaTarget(target: EventTarget | null): Element | null {
@@ -111,7 +118,15 @@ export function installMediaPreview(store: Store) {
         content.loading = 'lazy'
       }
       content.src = item.url
-      track.append(content)
+      if (content instanceof HTMLVideoElement) {
+        const { playlist } = item
+        if (playlist) content.addEventListener('play', () => void addCaptions(content, playlist).catch(e => console.warn('[xnote] no captions:', e)), { once: true })
+        // Immersive Translate puts its captions next to a video in a box with X's old name.
+        const player = document.createElement('div')
+        player.dataset.testid = 'videoComponent'
+        player.append(content)
+        track.append(player)
+      } else track.append(content)
       return content
     })
     const select = (next: number) => {

@@ -17,7 +17,7 @@ test('preview plays the highest bitrate MP4 supplied by X, including looping GIF
     { content_type: 'video/mp4', url: 'https://video.twimg.com/high', bitrate: 900 },
   ]
   assert.deepEqual(entityMedia({ type: 'animated_gif', media_url_https: poster, video_info: { variants } }),
-    { kind: 'video', url: variants[2]!.url, alt: '', poster, loop: true })
+    { kind: 'video', url: variants[2]!.url, alt: '', poster, loop: true, playlist: variants[0]!.url })
   assert.equal(entityMedia({ type: 'video', media_url_https: poster }), undefined)
   assert.deepEqual(entityMedia({ type: 'photo', media_url_https: poster, ext_alt_text: 'A bird' }),
     { kind: 'photo', url: poster, alt: 'A bird' })

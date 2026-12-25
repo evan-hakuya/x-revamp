@@ -96,6 +96,12 @@ X 用 TanStack Router。实例在 React 根附近某个组件的 `props.router`�
 
 推荐流的下一页常带着列表里已有的帖子。X 会把它从原位挪到末尾，再按窗口里第一张卡补一次滚动；多列时补不齐，页面会跳几百到几千像素。xnote 在 X 读到回答前去掉这些帖子（`resume.ts` 的 `dropKnown`）。整页都重复时，条数不变，X 不会再要下一页，所以隔 2 秒后由用户的下一次滚轮调用 X 列表自己的 `onNearEnd`。
 
+## 视频字幕
+
+字幕只在 HLS 清单里（`#EXT-X-MEDIA:TYPE=SUBTITLES`），MP4 没有。X 随播放进度往 `textTracks` 里增删 cues，所以不能从播放中的视频抄全。控制栏的 `[role=slider]` 只在控制栏显示时存在。
+
+沉浸式翻译（1.36.5）认两种播放框：`[data-testid="videoComponent"]`（旧版 X）和 `div.relative.isolate:has(> video)`（新版卡片）。查看器的播放框是 `absolute`，没有 `relative`，它认不出；`src/captions.ts` 补上这个类。不要给 X 的播放框加 `data-testid`：它的翻译按钮会因此消失。
+
 ## 功能开关
 
 `window.__INITIAL_DATA__.featureSwitchPayload.features` 只有二十几个开关，没有旧版的 `rweb_media_carousel_enabled`、`responsive_web_native_emojis_enabled`、`rweb_age_assurance_flow_enabled`、`responsive_web_nfl_enabled`。

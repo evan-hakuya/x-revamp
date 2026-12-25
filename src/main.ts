@@ -1,3 +1,4 @@
+import { installCaptions } from './captions.ts'
 import { installFilters } from './filters.ts'
 import { installHoverPlay } from './hoverplay.ts'
 import { installMediaDownload } from './media-download.ts'
@@ -29,6 +30,7 @@ const preview = installMediaPreview(store)
 installOverlay(store, masonry.isReadingPositionReady)
 installHoverPlay(store, preview)
 installTweaks(store)
+installCaptions()
 installFilters(store)
 const selfTest = installSelfTest(store, masonry.isBroken, resume)
 installPanel(store, () => (masonry.isBroken() ? 'masonryBroken' : null), resume, { log: installDebugLog(store), selfTest })
