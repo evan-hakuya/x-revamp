@@ -23,7 +23,7 @@ const BIRD_HOME = [
 const PAID_TICK =
   'M16.5 3H2v18h15c3.038 0 5.5-2.46 5.5-5.5 0-1.4-.524-2.68-1.385-3.65-.08-.09-.089-.22-.023-.32.574-.87.908-1.91.908-3.03C22 5.46 19.538 3 16.5 3zm-.796 5.99c.457-.05.892-.17 1.296-.35-.302.45-.684.84-1.125 1.15.004.1.006.19.006.29 0 2.94-2.269 6.32-6.421 6.32-1.274 0-2.46-.37-3.459-1 .177.02.357.03.539.03 1.057 0 2.03-.35 2.803-.95-.988-.02-1.821-.66-2.109-1.54.138.03.28.04.425.04.206 0 .405-.03.595-.08-1.033-.2-1.811-1.1-1.811-2.18v-.03c.305.17.652.27 1.023.28-.606-.4-1.004-1.08-1.004-1.85 0-.4.111-.78.305-1.11 1.113 1.34 2.775 2.22 4.652 2.32-.038-.17-.058-.33-.058-.51 0-1.23 1.01-2.22 2.256-2.22.649 0 1.235.27 1.647.7.514-.1.997-.28 1.433-.54-.168.52-.526.96-.992 1.23z'
 // A timeline entry that filters.ts marked with what it is.
-const entry = (kind: string) => `${ENTRY_ITEM}[data-xnote~="${kind}"]`
+const entry = (kind: string) => `${ENTRY_ITEM}[data-xrevamp~="${kind}"]`
 const marked = (kind: string) => hide(entry(kind))
 // "Who to follow" in a timeline, by its "Show more" link: X's server sends it with the page, some
 // 0.4 s before filters.ts can mark it.
@@ -54,10 +54,10 @@ const SIDE_FILTERS = ':has(a[href^="/search-advanced"])'
 // Explore: the tabs under the search box, then a list of trends, people and other entries.
 // The switches for entries are for the first tab, a mix of everything: each other tab is one kind
 // and has its own switch, so once shown it shows in full.
-const EXPLORE_ITEM = `html.xnote-explore-mix ${TIMELINE_ITEM}`
+const EXPLORE_ITEM = `html.xrevamp-explore-mix ${TIMELINE_ITEM}`
 const TREND = ':has(a[href*="src=trend_click"])' // a link, so trends are gone before the marks of filters.ts come
-const EXPLORE_LIST = 'html.xnote-explore-mix main:not(dialog *) section' // the settings window has a <main> too
-const exploreTab = (name: string) => `html.xnote-explore main [role="tab"][href="/explore/tabs/${name}"]`
+const EXPLORE_LIST = 'html.xrevamp-explore-mix main:not(dialog *) section' // the settings window has a <main> too
+const exploreTab = (name: string) => `html.xrevamp-explore main [role="tab"][href="/explore/tabs/${name}"]`
 // The tabs after the first, in X's order.
 const OTHER_TABS = [
   ['hideExploreTabTrending', 'trending'], ['hideExploreTabNews', 'news'],
@@ -94,7 +94,7 @@ const rules: Partial<Record<Switch, string>> = {
   hideCommunitiesNav: navItem('a[href$="/communities"]'),
   hideSpacesNav: navItem('a[href="/i/spaces/start"]'),
   // panel.ts marks the page once the manager's menu has the entry, so the panel stays reachable.
-  hideXnoteNav: hide('html.xnote-menu #xnote-entry'),
+  hideXRevampNav: hide('html.xrevamp-menu #xrevamp-entry'),
   // Not shown, not removed: X keeps using the drawer's node. The buttons above it move down.
   hideChatDrawer: hide(dockItem('icon-chat')),
   hideViews: hide(`[role="group"] > div:has(> ${VIEWS})`),
@@ -109,7 +109,7 @@ const rules: Partial<Record<Switch, string>> = {
   hideSubscribeButton: hide('header a[href^="/i/premium_sign_up"]'), // next to the page title
   hideVerifiedCallout: hide('[data-slot="xds-callout"]:has(a[href^="/i/premium_sign_up"])'), // "Get verified" on a profile
   // Not while the search popup of dock.ts borrows the box.
-  hideSideSearch: hide(`html:not(.xnote-spotlight) ${SIDEBAR} div:has(> section, > nav) > div:has(form[role="search"])`),
+  hideSideSearch: hide(`html:not(.xrevamp-spotlight) ${SIDEBAR} div:has(> section, > nav) > div:has(form[role="search"])`),
   hideSidePremium: hide(`aside section${SIDE_PREMIUM}`),
   hideSideTrends: hide(`aside section${SIDE_TRENDS}`),
   hideSidePeople: hide(`aside section${SIDE_PEOPLE}`),
@@ -148,16 +148,16 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hidePromoted: marked('promoted'),
   hideUnavailableQuotes: marked('tombstone'),
   // The quote, and its box when the box holds nothing else. Not in the share window, which has its own switch.
-  hideQuotes: hide(`${QUOTE}:not(.xnote-share *)`, `${POST} div:has(> ${POST}:only-child):not([data-article-part] *, .xnote-share *)`),
+  hideQuotes: hide(`${QUOTE}:not(.xrevamp-share *)`, `${POST} div:has(> ${POST}:only-child):not([data-article-part] *, .xrevamp-share *)`),
   // In a thread card of the masonry, the posts after the first.
-  hideThreadReplies: hide(`html.xnote-masonry ${TIMELINE_ITEM} > div > ${POST} ~ ${POST}`),
+  hideThreadReplies: hide(`html.xrevamp-masonry ${TIMELINE_ITEM} > div > ${POST} ~ ${POST}`),
   // Its list too: skipExplore() below goes on to another tab, if one is left.
   hideExploreTabExplore: hide(exploreTab('for_you'), EXPLORE_LIST),
   ...Object.fromEntries(OTHER_TABS.map(([key, name]) => [key, hide(exploreTab(name))])),
   hideExploreTrends: hide(`${EXPLORE_ITEM}${TREND}`),
-  hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xnote~="suggest"]`, `${EXPLORE_ITEM}${PEOPLE}`),
-  hideExploreOther: hide(`${EXPLORE_ITEM}:not(${TREND}, ${PEOPLE}, [data-xnote~="suggest"])`),
-  // The labels get the page's base font size and the normal weight; the xnote entry is a copy, so it too.
+  hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xrevamp~="suggest"]`, `${EXPLORE_ITEM}${PEOPLE}`),
+  hideExploreOther: hide(`${EXPLORE_ITEM}:not(${TREND}, ${PEOPLE}, [data-xrevamp~="suggest"])`),
+  // The labels get the page's base font size and the normal weight; the X-Revamp entry is a copy, so it too.
   navNormalFont: `${NAV} span[data-label] { font-size: 1rem !important; font-weight: normal !important; }`,
   menuNormalFont: '[data-slot="xds-menu-item"] { font-weight: normal !important; }',
   monochromeFollow: `
@@ -182,12 +182,12 @@ export const SIDE_PARTS: Switch[] = ['hideSideSearch', 'hideSidePremium', 'hideS
 // When every part is hidden, what held them goes too: a lone tab, a list that would keep
 // asking for more entries because none takes any space, and the sidebar's column.
 const together: [Switch[], string][] = [
-  [OTHER_TABS.map(([key]) => key), hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])')],
+  [OTHER_TABS.map(([key]) => key), hide('html.xrevamp-explore main [data-top-chrome]:has([role="tablist"])')],
   [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide(EXPLORE_LIST)],
   // The main column takes the sidebar's place, as on a masonry page (masonry.ts).
   [SIDE_PARTS, `
 body > div:has(main ~ aside) { --x-main-column-width: 100% !important; }
-html.xnote-wide body > div:has(main ~ aside) { max-width: none !important; }
+html.xrevamp-wide body > div:has(main ~ aside) { max-width: none !important; }
 ${SIDEBAR} { display: none !important; }
 main:has(~ aside) { --x-timeline-max-width: none; }
 ${BANNER} { aspect-ratio: auto; height: 200px; }`],
@@ -210,7 +210,7 @@ export function installTweaks(store: Store) {
     const on = (Object.keys(rules) as Switch[]).filter((key) => values.enabled && values[key])
     // Account names are letters, digits and "_", so they are safe inside a selector.
     const muted = values.enabled ? values.mutedQuotes.toLowerCase().split(/[\s,@]+/).filter((name) => /^\w+$/.test(name)) : []
-    const quotes = muted.length ? hide(...muted.map((name) => `${ENTRY_ITEM}[data-xnote-quote="${name}"]`)) : ''
+    const quotes = muted.length ? hide(...muted.map((name) => `${ENTRY_ITEM}[data-xrevamp-quote="${name}"]`)) : ''
     const whole = together.filter(([keys]) => keys.every((key) => on.includes(key))).map(([, css]) => css)
     style.textContent = [...on.map((key) => rules[key]), ...whole, quotes].join('\n')
   })
@@ -218,9 +218,9 @@ export function installTweaks(store: Store) {
   onPageChange(() => {
     const root = document.documentElement.classList
     const path = pagePath()
-    root.toggle('xnote-explore', path.startsWith('/explore'))
+    root.toggle('xrevamp-explore', path.startsWith('/explore'))
     const mix = /^\/explore(\/tabs\/for_you)?\/?$/.test(path)
-    root.toggle('xnote-explore-mix', mix)
+    root.toggle('xrevamp-explore-mix', mix)
     if (mix) skipExplore()
   })
 

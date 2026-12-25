@@ -9,7 +9,7 @@ export type Outcome = string | null // null: as it should be; 'skip' or 'skip: w
 type When = (path: string, stop: string) => boolean
 /**
  * A check. One run with the page as it is; or what a switch does, run with the switch off and then
- * on, and set back after. `slow` waits for xnote's next page check; `given` are other settings the
+ * on, and set back after. `slow` waits for X-Revamp's next page check; `given` are other settings the
  * switch needs. `covers` names a switch that a check without a trial tests by its own button.
  */
 export type Check =
@@ -82,7 +82,7 @@ export function coverage(checks: Check[], elsewhere: Switch[]): Result {
 }
 
 // The self-check runs in a tab of its own and reloads it, so what it knows stays in the tab's storage.
-const KEY = 'xnote:selftest'
+const KEY = 'xrevamp:selftest'
 type Progress = { stage: number; rows: Result[]; place?: { id: string; offset: number } | undefined; kept?: [string, string][] }
 // What X remembers in the browser and the tour changes: the open tab of Home and the recent searches.
 const remembered = () => Object.entries({ ...localStorage } as Record<string, string>).filter(([key]) => /^(home\.selectedTimeline|search\.recent_searches)\./.test(key))
@@ -161,21 +161,21 @@ async function tour(store: Store, isBroken: () => boolean, resume: Resume, say: 
 }
 
 const CSS = `
-dialog.xnote-selftest { box-sizing: border-box; margin: auto; width: min(760px, 92vw); max-height: 80vh; padding: 16px 20px; border: 0; border-radius: 16px; outline: 0; background: Canvas; color: CanvasText; font: 14px/1.5 system-ui, sans-serif; }
-dialog.xnote-selftest::backdrop { background: rgb(0 0 0 / 0.4); }
-.xnote-selftest h2 { margin: 0 0 12px; font-size: 18px; }
-.xnote-selftest p { margin: 0 0 16px; }
-.xnote-selftest button { padding: 8px 20px; border: 0; border-radius: 9999px; background: rgb(29, 155, 240); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-.xnote-selftest table { border-collapse: collapse; width: 100%; }
-.xnote-selftest td { padding: 4px 8px; border-top: 1px solid color-mix(in srgb, CanvasText 12%, transparent); vertical-align: top; }
-.xnote-selftest td:last-child { opacity: 0.7; overflow-wrap: anywhere; }
-#xnote-selftest-progress { position: fixed; left: 50%; bottom: 20px; z-index: 2147483647; transform: translateX(-50%); padding: 8px 16px; border-radius: 9999px; background: rgb(29, 155, 240); color: #fff; font: 14px/20px system-ui, sans-serif; pointer-events: none; }
+dialog.xrevamp-selftest { box-sizing: border-box; margin: auto; width: min(760px, 92vw); max-height: 80vh; padding: 16px 20px; border: 0; border-radius: 16px; outline: 0; background: Canvas; color: CanvasText; font: 14px/1.5 system-ui, sans-serif; }
+dialog.xrevamp-selftest::backdrop { background: rgb(0 0 0 / 0.4); }
+.xrevamp-selftest h2 { margin: 0 0 12px; font-size: 18px; }
+.xrevamp-selftest p { margin: 0 0 16px; }
+.xrevamp-selftest button { padding: 8px 20px; border: 0; border-radius: 9999px; background: rgb(29, 155, 240); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.xrevamp-selftest table { border-collapse: collapse; width: 100%; }
+.xrevamp-selftest td { padding: 4px 8px; border-top: 1px solid color-mix(in srgb, CanvasText 12%, transparent); vertical-align: top; }
+.xrevamp-selftest td:last-child { opacity: 0.7; overflow-wrap: anywhere; }
+#xrevamp-selftest-progress { position: fixed; left: 50%; bottom: 20px; z-index: 2147483647; transform: translateX(-50%); padding: 8px 16px; border-radius: 9999px; background: rgb(29, 155, 240); color: #fff; font: 14px/20px system-ui, sans-serif; pointer-events: none; }
 `
 const MARK = { pass: '✅', fail: '❌', skip: '⏭️' }
 
 function openDialog(title: string, content: HTMLElement[]) {
   const dialog = document.createElement('dialog')
-  dialog.className = 'xnote-selftest'
+  dialog.className = 'xrevamp-selftest'
   const style = document.createElement('style')
   style.textContent = CSS
   dialog.append(style, Object.assign(document.createElement('h2'), { textContent: title }), ...content)
@@ -199,28 +199,28 @@ function report(results: Result[]) {
 
 /**
  * Returns what opens a tab that tests itself, for the button under Troubleshooting. For scripted
- * runs, xnoteSelfTest() does so in the tab it is called in; the rows end up in xnoteSelfTestResults.
+ * runs, xrevampSelfTest() does so in the tab it is called in; the rows end up in xrevampSelfTestResults.
  */
 export function installSelfTest(store: Store, isBroken: () => boolean, resume: Resume) {
-  const page = pageWindow() as Window & { xnoteSelfTest?: () => void; xnoteSelfTestResults?: Result[] }
+  const page = pageWindow() as Window & { xrevampSelfTest?: () => void; xrevampSelfTestResults?: Result[] }
   // From a click in the page: the browser lets it open a tab.
   const open = () => void page.open('/home', SELF_TEST_TAB)
   if (page.name === SELF_TEST_TAB) {
     const start = async () => {
-      const pill = Object.assign(document.createElement('div'), { id: 'xnote-selftest-progress' })
+      const pill = Object.assign(document.createElement('div'), { id: 'xrevamp-selftest-progress' })
       pill.append(Object.assign(document.createElement('style'), { textContent: CSS }), '')
       document.body.append(pill)
       const results = await tour(store, isBroken, resume, (text) => (pill.lastChild!.textContent = `${t('selfTest')} ${text}`))
       if (!results) return // the next load goes on
       pill.remove()
-      page.xnoteSelfTestResults = results
+      page.xrevampSelfTestResults = results
       report(results)
     }
     if (document.readyState === 'complete') void start()
     else addEventListener('load', () => void start(), { once: true })
     return open
   }
-  page.xnoteSelfTest = () => {
+  page.xrevampSelfTest = () => {
     page.name = SELF_TEST_TAB
     sessionStorage.removeItem(KEY)
     location.assign('/home')

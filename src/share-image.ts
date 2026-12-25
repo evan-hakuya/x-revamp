@@ -27,52 +27,52 @@ export const BUTTONS: [Toggle, string][] = [
 ]
 
 const CSS = `
-html:has(> body > dialog.xnote-share[open]) { overflow: hidden !important; }
-.xnote-share { box-sizing: border-box; width: min(1280px, 92vw); height: 88vh; max-width: none; max-height: none; margin: auto; padding: 0; border: 0;
-  border-radius: 16px; overflow: hidden; background: var(--xnote-share-bg); color: var(--xnote-share-fg); }
-.xnote-share::backdrop { background: rgb(0 0 0 / 0.55); }
-.xnote-share[open] { display: grid; grid-template-columns: minmax(0, 1fr) 350px; }
-.xnote-share-left { display: flex; overflow: auto; padding: 24px; background: color-mix(in srgb, currentColor 5%, transparent); }
-.xnote-share-stage { flex: none; margin: auto; }
-.xnote-share-scaler { transform-origin: 0 0; }
-.xnote-share-shot { box-sizing: border-box; width: ${WIDTH + 48}px; padding: 24px; background: var(--xnote-share-bg); color: var(--xnote-share-fg); pointer-events: none; }
-.xnote-share-card { overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 16px; background: var(--xnote-share-bg); }
+html:has(> body > dialog.xrevamp-share[open]) { overflow: hidden !important; }
+.xrevamp-share { box-sizing: border-box; width: min(1280px, 92vw); height: 88vh; max-width: none; max-height: none; margin: auto; padding: 0; border: 0;
+  border-radius: 16px; overflow: hidden; background: var(--xrevamp-share-bg); color: var(--xrevamp-share-fg); }
+.xrevamp-share::backdrop { background: rgb(0 0 0 / 0.55); }
+.xrevamp-share[open] { display: grid; grid-template-columns: minmax(0, 1fr) 350px; }
+.xrevamp-share-left { display: flex; overflow: auto; padding: 24px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.xrevamp-share-stage { flex: none; margin: auto; }
+.xrevamp-share-scaler { transform-origin: 0 0; }
+.xrevamp-share-shot { box-sizing: border-box; width: ${WIDTH + 48}px; padding: 24px; background: var(--xrevamp-share-bg); color: var(--xrevamp-share-fg); pointer-events: none; }
+.xrevamp-share-card { overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 16px; background: var(--xrevamp-share-bg); }
 /* The ··· button, not the Repost button, which opens a menu too. */
-.xnote-share-shot [data-slot="xds-menu-trigger"]:not(${ACTIONS} *), .xnote-share-shot button:has(${icon('icon-logo-grok')}) { visibility: hidden; }
-${BUTTONS.map(([key, part]) => `.xnote-share-shot.no-${key} ${ACTIONS} ${part}`).join(',\n')} { display: none !important; }
-.xnote-share-grid { display: grid; gap: 2px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin-top: 12px; }
-.xnote-share-grid[data-n="2"] { grid-template-columns: 1fr 1fr; }
-.xnote-share-grid[data-n="3"] { grid-template: 1fr 1fr / 1fr 1fr; }
-.xnote-share-grid[data-n="3"] > :first-child { grid-row: span 2; }
-.xnote-share-grid[data-n="4"] { grid-template: 1fr 1fr / 1fr 1fr; }
-.xnote-share-grid[data-n="many"] { grid-template-columns: repeat(3, 1fr); aspect-ratio: auto; }
-.xnote-share-grid[data-n="many"] > * { aspect-ratio: 1; }
-.xnote-share-all { display: flex; gap: 2px; margin-top: 12px; overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
-.xnote-share-all.column { flex-direction: column; }
-.xnote-share-all.column > * { flex: none !important; }
-.xnote-share-tile { position: relative; min-width: 0; min-height: 0; }
-.xnote-share-grid img, .xnote-share-all img, .xnote-share-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.xnote-share-cover { position: absolute; inset: 0; z-index: 1; background: #000; }
-.xnote-share-shot.no-quote ${QUOTE}, .xnote-share-shot.no-quote ${POST} div:has(> ${POST}:only-child):not([data-article-part] *) { display: none !important; }
-.xnote-share-badge { position: absolute; left: 12px; bottom: 12px; padding: 0 4px; border-radius: 4px; background: rgb(0 0 0 / 0.77); color: #fff; font: 700 13px/20px TwitterChirp, sans-serif; }
-.xnote-share-side { display: flex; flex-direction: column; gap: 16px; overflow: auto; padding: 16px 20px; font: 15px/20px TwitterChirp, -apple-system, sans-serif; }
-.xnote-share-side header { display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 800; line-height: 24px; }
-.xnote-share-side h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
-.xnote-share-side label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; cursor: pointer; }
-.xnote-share-side label:has(:disabled) { opacity: 0.5; cursor: default; }
-.xnote-share-side input { accent-color: var(--xnote-share-accent); }
-.xnote-share-side input[type="range"] { flex: 1; }
-.xnote-share-side input[type="number"] { width: 64px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 4px; padding: 2px 4px; }
-.xnote-share-side small { opacity: 0.7; }
-.xnote-share-side footer { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
-.xnote-share-side button { font: 700 15px/20px TwitterChirp, sans-serif; border-radius: 9999px; padding: 10px 16px; cursor: pointer; }
-.xnote-share-side footer button { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; }
-.xnote-share-side footer button:first-child { border-color: transparent; background: var(--xnote-share-accent); color: #fff; }
-.xnote-share-side header button { width: 36px; height: 36px; padding: 0; border: 0; display: grid; place-items: center; background: transparent; color: inherit; }
-.xnote-share-side header button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-.xnote-share-side header svg { width: 20px; height: 20px; fill: currentColor; }
-.xnote-share-side output { min-height: 20px; opacity: 0.8; }
-.xnote-share-item:hover { background-color: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03)) !important; }
+.xrevamp-share-shot [data-slot="xds-menu-trigger"]:not(${ACTIONS} *), .xrevamp-share-shot button:has(${icon('icon-logo-grok')}) { visibility: hidden; }
+${BUTTONS.map(([key, part]) => `.xrevamp-share-shot.no-${key} ${ACTIONS} ${part}`).join(',\n')} { display: none !important; }
+.xrevamp-share-grid { display: grid; gap: 2px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin-top: 12px; }
+.xrevamp-share-grid[data-n="2"] { grid-template-columns: 1fr 1fr; }
+.xrevamp-share-grid[data-n="3"] { grid-template: 1fr 1fr / 1fr 1fr; }
+.xrevamp-share-grid[data-n="3"] > :first-child { grid-row: span 2; }
+.xrevamp-share-grid[data-n="4"] { grid-template: 1fr 1fr / 1fr 1fr; }
+.xrevamp-share-grid[data-n="many"] { grid-template-columns: repeat(3, 1fr); aspect-ratio: auto; }
+.xrevamp-share-grid[data-n="many"] > * { aspect-ratio: 1; }
+.xrevamp-share-all { display: flex; gap: 2px; margin-top: 12px; overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.xrevamp-share-all.column { flex-direction: column; }
+.xrevamp-share-all.column > * { flex: none !important; }
+.xrevamp-share-tile { position: relative; min-width: 0; min-height: 0; }
+.xrevamp-share-grid img, .xrevamp-share-all img, .xrevamp-share-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.xrevamp-share-cover { position: absolute; inset: 0; z-index: 1; background: #000; }
+.xrevamp-share-shot.no-quote ${QUOTE}, .xrevamp-share-shot.no-quote ${POST} div:has(> ${POST}:only-child):not([data-article-part] *) { display: none !important; }
+.xrevamp-share-badge { position: absolute; left: 12px; bottom: 12px; padding: 0 4px; border-radius: 4px; background: rgb(0 0 0 / 0.77); color: #fff; font: 700 13px/20px TwitterChirp, sans-serif; }
+.xrevamp-share-side { display: flex; flex-direction: column; gap: 16px; overflow: auto; padding: 16px 20px; font: 15px/20px TwitterChirp, -apple-system, sans-serif; }
+.xrevamp-share-side header { display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 800; line-height: 24px; }
+.xrevamp-share-side h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.xrevamp-share-side label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; cursor: pointer; }
+.xrevamp-share-side label:has(:disabled) { opacity: 0.5; cursor: default; }
+.xrevamp-share-side input { accent-color: var(--xrevamp-share-accent); }
+.xrevamp-share-side input[type="range"] { flex: 1; }
+.xrevamp-share-side input[type="number"] { width: 64px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 4px; padding: 2px 4px; }
+.xrevamp-share-side small { opacity: 0.7; }
+.xrevamp-share-side footer { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.xrevamp-share-side button { font: 700 15px/20px TwitterChirp, sans-serif; border-radius: 9999px; padding: 10px 16px; cursor: pointer; }
+.xrevamp-share-side footer button { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; }
+.xrevamp-share-side footer button:first-child { border-color: transparent; background: var(--xrevamp-share-accent); color: #fff; }
+.xrevamp-share-side header button { width: 36px; height: 36px; padding: 0; border: 0; display: grid; place-items: center; background: transparent; color: inherit; }
+.xrevamp-share-side header button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.xrevamp-share-side header svg { width: 20px; height: 20px; fill: currentColor; }
+.xrevamp-share-side output { min-height: 20px; opacity: 0.8; }
+.xrevamp-share-item:hover { background-color: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03)) !important; }
 `
 
 /** `/user/status/123` → `user-123.png` */
@@ -119,7 +119,7 @@ function cover(src: string, badge: string, className: string) {
   const box = document.createElement('div')
   box.className = className
   box.append(image(src))
-  if (badge) box.insertAdjacentHTML('beforeend', `<div class="xnote-share-badge">${badge}</div>`)
+  if (badge) box.insertAdjacentHTML('beforeend', `<div class="xrevamp-share-badge">${badge}</div>`)
   return box
 }
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
@@ -186,21 +186,21 @@ function open(store: Store, source: HTMLElement) {
   const body = getComputedStyle(document.body)
   const accent = document.querySelector(COMPOSE)
   const dialog = document.createElement('dialog')
-  dialog.className = 'xnote-share'
+  dialog.className = 'xrevamp-share'
   dialog.setAttribute('aria-label', t('shareAsImage'))
-  dialog.style.setProperty('--xnote-share-bg', body.backgroundColor)
-  dialog.style.setProperty('--xnote-share-fg', body.color)
-  dialog.style.setProperty('--xnote-share-accent', accent ? getComputedStyle(accent).backgroundColor : 'rgb(29 155 240)')
+  dialog.style.setProperty('--xrevamp-share-bg', body.backgroundColor)
+  dialog.style.setProperty('--xrevamp-share-fg', body.color)
+  dialog.style.setProperty('--xrevamp-share-accent', accent ? getComputedStyle(accent).backgroundColor : 'rgb(29 155 240)')
 
   const left = document.createElement('div')
-  left.className = 'xnote-share-left'
+  left.className = 'xrevamp-share-left'
   const stage = document.createElement('div')
-  stage.className = 'xnote-share-stage'
+  stage.className = 'xrevamp-share-stage'
   const scaler = document.createElement('div')
-  scaler.className = 'xnote-share-scaler'
+  scaler.className = 'xrevamp-share-scaler'
   const shot = document.createElement('div')
   const card = document.createElement('div')
-  card.className = 'xnote-share-card'
+  card.className = 'xrevamp-share-card'
   shot.append(card)
   scaler.append(shot)
   stage.append(scaler)
@@ -222,7 +222,7 @@ function open(store: Store, source: HTMLElement) {
     const values = store.get()
     const grid = values.shareGrid ? values.shareGrid === 'on' : values.mediaGrid
     const hideReplies = values.shareHideReplies ? values.shareHideReplies === 'on' : values.hideThreadReplies
-    shot.className = ['xnote-share-shot', ...BUTTONS.filter(([key]) => !values[key]).map(([key]) => `no-${key}`), hidesQuote(values) ? 'no-quote' : ''].join(' ')
+    shot.className = ['xrevamp-share-shot', ...BUTTONS.filter(([key]) => !values[key]).map(([key]) => `no-${key}`), hidesQuote(values) ? 'no-quote' : ''].join(' ')
     const posts = hideReplies ? thread.slice(0, 1) : thread
     // shortcut: X's line from the first post's avatar down to a hidden reply stays; find its mark if it bothers.
     const copies = posts.map((one) => (one === source ? sourceCopy(values, grid) : (one.cloneNode(true) as HTMLElement)))
@@ -237,7 +237,7 @@ function open(store: Store, source: HTMLElement) {
       copy.setAttribute('role', 'article')
       copy.dataset.href = permalink
       copy.style.padding = '12px 16px'
-      copy.querySelector('.xnote-show-more')?.remove()
+      copy.querySelector('.xrevamp-show-more')?.remove()
       for (let node = postActions(copy); node && node !== copy; node = node.parentElement) while (node.nextSibling) node.nextSibling.remove()
     }
     const block = mediaBlock(copy)
@@ -245,11 +245,11 @@ function open(store: Store, source: HTMLElement) {
       // shortcut: with the grid off the copy keeps what X drew, a carousel or X's own grid; draw a carousel if that matters
       const all = values.shareAllImages
       const box = document.createElement('div')
-      box.className = all ? `xnote-share-all${values.shareAllColumn ? ' column' : ''}` : 'xnote-share-grid'
+      box.className = all ? `xrevamp-share-all${values.shareAllColumn ? ' column' : ''}` : 'xrevamp-share-grid'
       box.dataset.n = entities.length > 4 ? 'many' : String(entities.length)
       for (const entity of entities) {
         const src = entity.media_url_https ? largePhoto(entity.media_url_https) : ''
-        const tile = entity.type === 'photo' ? Object.assign(document.createElement('div'), { className: 'xnote-share-tile' }) : cover(src, badgeOf(entity), 'xnote-share-tile')
+        const tile = entity.type === 'photo' ? Object.assign(document.createElement('div'), { className: 'xrevamp-share-tile' }) : cover(src, badgeOf(entity), 'xrevamp-share-tile')
         if (entity.type === 'photo') tile.append(image(src))
         if (all) {
           // In a row at a shared height each item grows by its width-to-height ratio; a column ignores the growth.
@@ -266,14 +266,14 @@ function open(store: Store, source: HTMLElement) {
     const player = [...copy.querySelectorAll<HTMLElement>(VIDEO_BOX)].find((node) => !quoted(copy, node))
     if (player && videoEntity && still) {
       if (getComputedStyle(source.querySelector(VIDEO_BOX)!).position === 'static') player.style.position = 'relative'
-      player.append(cover(still, badgeOf(videoEntity), 'xnote-share-cover'))
+      player.append(cover(still, badgeOf(videoEntity), 'xrevamp-share-cover'))
     }
     return copy
   }
 
   // The options.
   const side = document.createElement('div')
-  side.className = 'xnote-share-side'
+  side.className = 'xrevamp-share-side'
   const header = document.createElement('header')
   header.textContent = t('shareAsImage')
   const close = document.createElement('button')
@@ -359,7 +359,7 @@ function open(store: Store, source: HTMLElement) {
       fetch: { requestInit: { cache: 'reload' } },
     })
   const fail = (error: unknown) => {
-    console.warn('[xnote] share as image', error)
+    console.warn('[X-Revamp] share as image', error)
     status.textContent = t('shareFailed')
   }
   const copyButton = Object.assign(document.createElement('button'), { textContent: t('copyImage') })
@@ -400,14 +400,14 @@ export function installShareImage(store: Store) {
     const caret = menu && (menuTrigger(menu) as HTMLElement | null)
     const post = caret && menuPost(caret)
     if (!menu || !caret || !post) return
-    const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xnote-share-item):not(.xnote-dl-item)`)]
+    const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xrevamp-share-item):not(.xrevamp-dl-item)`)]
     const last = items.at(-1)
     // X can fill the menu after the first render; keep ours at the end.
-    const existing = menu.querySelector('.xnote-share-item')
+    const existing = menu.querySelector('.xrevamp-share-item')
     if (existing) return void (last && last.nextElementSibling !== existing && last.after(existing))
     const model = items.find((item) => item.querySelector('svg'))
     if (!model || !last) return
-    last.after(cloneMenuItem(model, 'xnote-share-item', t('shareAsImage'), PICTURE, () => {
+    last.after(cloneMenuItem(model, 'xrevamp-share-item', t('shareAsImage'), PICTURE, () => {
       caret.click() // X's own way to close its menu
       open(store, post)
     }))

@@ -12,7 +12,7 @@ test('a switch is checked off and on whatever the user set, and set back without
   const storage = memory()
   const store = createStore(storage)
   store.set('hideGrokNav', false)
-  const saved = storage.data.get('xnote:settings')
+  const saved = storage.data.get('xrevamp:settings')
   const seen: boolean[] = []
   const results = await runChecks([
     { name: 'mark', run: () => null },
@@ -26,7 +26,7 @@ test('a switch is checked off and on whatever the user set, and set back without
   ], store, '/home')
   assert.deepEqual(seen, [false, true])
   assert.equal(store.get().hideGrokNav, false, 'set back')
-  assert.equal(storage.data.get('xnote:settings'), saved, 'never saved')
+  assert.equal(storage.data.get('xrevamp:settings'), saved, 'never saved')
   const by = Object.fromEntries(results.map((r) => [r.name, r]))
   assert.equal(by.mark!.result, 'pass')
   assert.equal(by.gone!.result, 'fail')

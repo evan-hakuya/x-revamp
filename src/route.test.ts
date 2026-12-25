@@ -25,7 +25,7 @@ test('recognises the media viewer', () => {
 test('recognises feed pages', () => {
   assert.equal(feedKind('/home'), 'home')
   assert.equal(feedKind('/search'), 'search')
-  assert.equal(feedKind('/hashtag/xnote'), 'search')
+  assert.equal(feedKind('/hashtag/xrevamp'), 'search')
   assert.equal(feedKind('/evan_hakuya'), 'profile')
   assert.equal(feedKind('/evan_hakuya/with_replies'), 'profile')
   assert.equal(feedKind('/i/history'), 'history')

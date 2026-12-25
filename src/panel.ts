@@ -15,7 +15,7 @@ const RESUME: ResumeSwitch[] = ['resumeForYou', 'resumeFollowing', 'resumeLists'
 // The lines that show what a cache holds, filled in each time the window opens.
 const refreshers: (() => void)[] = []
 
-const ENTRY_ID = 'xnote-entry'
+const ENTRY_ID = 'xrevamp-entry'
 const ICON =
   'M3 6h9v2H3V6zm13 0h5v2h-5V6zM3 16h3v2H3v-2zm7 0h11v2H10v-2zM12 4h2v6h-2V4zM6 14h2v6H6v-6z'
 
@@ -69,11 +69,11 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     title: 'catNav',
     icon: 'icon-column',
     sections: [
-      // In the order X shows them; the xnote entry comes after "More".
+      // In the order X shows them; the X-Revamp entry comes after "More".
       {
         title: 'subNavMain',
         page: true,
-        keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideGrokNav', 'hideHistoryNav', 'hideCreatorStudioNav', 'hideArticlesNav', 'hidePremiumNav', 'hideProfileNav', 'hideXnoteNav'],
+        keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideGrokNav', 'hideHistoryNav', 'hideCreatorStudioNav', 'hideArticlesNav', 'hidePremiumNav', 'hideProfileNav', 'hideXRevampNav'],
       },
       // Jobs and Money were not on the page to look at; they close the menu.
       {
@@ -138,7 +138,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
 // The look of X's own settings window (x.com/settings), measured: its sizes, and the colours of X's
 // design tokens, which follow X's theme. The fallbacks are for a page without the tokens.
 const CSS = `
-#xnote-panel {
+#xrevamp-panel {
   --fg: var(--x-fg-primary, CanvasText); --fg2: var(--x-fg-secondary, GrayText); --brand: var(--x-btn-brand, rgb(29, 155, 240));
   --line: var(--x-border-normal, rgb(128 128 128 / 0.3)); --divider: var(--x-border-divider, rgb(128 128 128 / 0.15));
   --hover: color-mix(in srgb, currentColor 5%, transparent); --selected: color-mix(in srgb, currentColor 7%, transparent);
@@ -153,119 +153,119 @@ const CSS = `
   font: 15px/20px TwitterChirp, -apple-system, system-ui, sans-serif;
   overflow: hidden;
 }
-#xnote-panel[open] { display: grid; grid-template: auto 1fr / 280px 1fr; }
-#xnote-panel::backdrop { background: rgb(0 0 0 / 0.4); }
-#xnote-panel svg { width: 20px; height: 20px; flex: none; }
-#xnote-panel button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-#xnote-panel :is(input, textarea):focus-visible, #xnote-panel button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+#xrevamp-panel[open] { display: grid; grid-template: auto 1fr / 280px 1fr; }
+#xrevamp-panel::backdrop { background: rgb(0 0 0 / 0.4); }
+#xrevamp-panel svg { width: 20px; height: 20px; flex: none; }
+#xrevamp-panel button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#xrevamp-panel :is(input, textarea):focus-visible, #xrevamp-panel button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 
 /* The left column: the master switch, the search box and the categories. */
-#xnote-panel .xnote-side { grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
-#xnote-panel .xnote-master { margin: 8px 4px 0; padding: 12px 16px; }
-#xnote-panel .xnote-search { position: relative; margin: 8px 16px; }
-#xnote-panel .xnote-search svg { position: absolute; left: 14px; top: 10px; color: var(--fg2); pointer-events: none; }
-#xnote-panel .xnote-search input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 16px 0 44px; border-radius: 9999px; }
-#xnote-panel nav { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
-#xnote-panel nav button {
+#xrevamp-panel .xrevamp-side { grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+#xrevamp-panel .xrevamp-master { margin: 8px 4px 0; padding: 12px 16px; }
+#xrevamp-panel .xrevamp-search { position: relative; margin: 8px 16px; }
+#xrevamp-panel .xrevamp-search svg { position: absolute; left: 14px; top: 10px; color: var(--fg2); pointer-events: none; }
+#xrevamp-panel .xrevamp-search input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 16px 0 44px; border-radius: 9999px; }
+#xrevamp-panel nav { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
+#xrevamp-panel nav button {
   display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: calc(100% - 8px); min-height: 44px; margin: 0 4px;
   padding: 10px 16px 10px 12px; border-radius: 9999px; text-align: start; transition: background-color 0.15s ease-out;
 }
-#xnote-panel nav button:hover { background: var(--hover); }
-#xnote-panel nav button[aria-current="true"] { background: var(--selected); }
-#xnote-panel nav hr { margin: 8px 16px; border: 0; border-top: 1px solid var(--line); }
-/* With xnote off the settings still edit, but read as not in effect. */
-#xnote-panel:has(.xnote-master input:not(:checked)) :is(nav, main) { opacity: 0.45; }
+#xrevamp-panel nav button:hover { background: var(--hover); }
+#xrevamp-panel nav button[aria-current="true"] { background: var(--selected); }
+#xrevamp-panel nav hr { margin: 8px 16px; border: 0; border-top: 1px solid var(--line); }
+/* With X-Revamp off the settings still edit, but read as not in effect. */
+#xrevamp-panel:has(.xrevamp-master input:not(:checked)) :is(nav, main) { opacity: 0.45; }
 
 /* The right column: a title bar with the title in the middle, back on the left, close on the right. */
-#xnote-panel header { grid-area: 1 / 2; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 8px; min-height: 64px; box-sizing: border-box; padding: 12px 16px 4px; }
-#xnote-panel h2 { grid-column: 2; margin: 0; overflow: hidden; font-size: 17px; line-height: 20px; font-weight: 700; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
-#xnote-panel header button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; transition: background-color 0.15s ease-out; }
-#xnote-panel header button:hover { background: var(--hover); }
-#xnote-panel header button[hidden] { display: none; }
-#xnote-panel header button:last-child { grid-column: 3; }
-#xnote-panel main { grid-area: 2 / 2; min-height: 0; padding: 0 8px 24px; overflow-y: auto; scrollbar-gutter: stable; }
+#xrevamp-panel header { grid-area: 1 / 2; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 8px; min-height: 64px; box-sizing: border-box; padding: 12px 16px 4px; }
+#xrevamp-panel h2 { grid-column: 2; margin: 0; overflow: hidden; font-size: 17px; line-height: 20px; font-weight: 700; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+#xrevamp-panel header button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; transition: background-color 0.15s ease-out; }
+#xrevamp-panel header button:hover { background: var(--hover); }
+#xrevamp-panel header button[hidden] { display: none; }
+#xrevamp-panel header button:last-child { grid-column: 3; }
+#xrevamp-panel main { grid-area: 2 / 2; min-height: 0; padding: 0 8px 24px; overflow-y: auto; scrollbar-gutter: stable; }
 
 /* A group: a grey title, a line above every one but the first. */
-#xnote-panel h3 { margin: 0; padding: 12px 16px 4px; color: var(--fg2); font-size: 13px; line-height: 16px; font-weight: 400; }
-#xnote-panel main > div > h3:not(:first-child) { margin-top: 12px; border-top: 1px solid var(--divider); }
+#xrevamp-panel h3 { margin: 0; padding: 12px 16px 4px; color: var(--fg2); font-size: 13px; line-height: 16px; font-weight: 400; }
+#xrevamp-panel main > div > h3:not(:first-child) { margin-top: 12px; border-top: 1px solid var(--divider); }
 /* Above a › row the line is its own: the row's round corners would bend it. */
-#xnote-panel main > div > .xnote-drill:not(:first-child, .xnote-drill + .xnote-drill) { position: relative; margin-top: 25px; }
-#xnote-panel main > div > .xnote-drill:not(:first-child, .xnote-drill + .xnote-drill)::before { content: ''; position: absolute; top: -13px; left: -4px; right: -4px; border-top: 1px solid var(--divider); }
-#xnote-panel main > div > h3:not(:first-child) { padding-top: 20px; }
-#xnote-panel section > h3 { margin: 12px -4px 0; padding: 20px 20px 4px; border-top: 1px solid var(--divider); }
+#xrevamp-panel main > div > .xrevamp-drill:not(:first-child, .xrevamp-drill + .xrevamp-drill) { position: relative; margin-top: 25px; }
+#xrevamp-panel main > div > .xrevamp-drill:not(:first-child, .xrevamp-drill + .xrevamp-drill)::before { content: ''; position: absolute; top: -13px; left: -4px; right: -4px; border-top: 1px solid var(--divider); }
+#xrevamp-panel main > div > h3:not(:first-child) { padding-top: 20px; }
+#xrevamp-panel section > h3 { margin: 12px -4px 0; padding: 20px 20px 4px; border-top: 1px solid var(--divider); }
 
 /* A setting: name and explanation on the left, the control on the right; no lines between. */
-#xnote-panel label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; box-sizing: border-box; padding: 12px 16px; cursor: pointer; }
-#xnote-panel label > span { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
-#xnote-panel small { display: block; color: var(--fg2); font-size: 13px; line-height: 16px; font-weight: 400; }
-#xnote-panel .xnote-empty { padding: 12px 16px; color: var(--fg2); }
-#xnote-panel label > input:first-child { order: 1; }
-#xnote-panel .xnote-cache button { margin-left: 8px; padding: 0; color: var(--brand); font-size: 13px; }
-#xnote-panel .xnote-cache button:hover { text-decoration: underline; }
-#xnote-panel .xnote-cache button:disabled { color: inherit; opacity: 0.5; text-decoration: none; cursor: default; }
+#xrevamp-panel label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; box-sizing: border-box; padding: 12px 16px; cursor: pointer; }
+#xrevamp-panel label > span { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
+#xrevamp-panel small { display: block; color: var(--fg2); font-size: 13px; line-height: 16px; font-weight: 400; }
+#xrevamp-panel .xrevamp-empty { padding: 12px 16px; color: var(--fg2); }
+#xrevamp-panel label > input:first-child { order: 1; }
+#xrevamp-panel .xrevamp-cache button { margin-left: 8px; padding: 0; color: var(--brand); font-size: 13px; }
+#xrevamp-panel .xrevamp-cache button:hover { text-decoration: underline; }
+#xrevamp-panel .xrevamp-cache button:disabled { color: inherit; opacity: 0.5; text-decoration: none; cursor: default; }
 
 /* A row that opens a page: the name, how many of its switches are on, and a ›. */
-#xnote-panel .xnote-drill {
+#xrevamp-panel .xrevamp-drill {
   display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: calc(100% - 8px); min-height: 44px; margin: 0 4px;
   padding: 10px 16px 10px 12px; border-radius: 16px; text-align: start; transition: background-color 0.15s ease-out, border-radius 0s;
 }
-#xnote-panel .xnote-drill:hover { background: var(--hover); }
-#xnote-panel .xnote-drill > span:first-child { flex: 1; font-weight: 500; }
-#xnote-panel .xnote-drill > span:nth-child(2) { color: var(--fg2); }
-#xnote-panel .xnote-drill svg { color: var(--fg2); }
+#xrevamp-panel .xrevamp-drill:hover { background: var(--hover); }
+#xrevamp-panel .xrevamp-drill > span:first-child { flex: 1; font-weight: 500; }
+#xrevamp-panel .xrevamp-drill > span:nth-child(2) { color: var(--fg2); }
+#xrevamp-panel .xrevamp-drill svg { color: var(--fg2); }
 /* A page's rows show behind its row, and all of them while searching. */
-#xnote-panel main:not(.xnote-searching) :is(.xnote-page, .xnote-page-title) { display: none; }
-#xnote-panel main.xnote-searching :is(.xnote-drill, section > h3) { display: none; }
-#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-tools, .xnote-about, .xnote-miss) { display: none !important; }
-#xnote-panel main > .xnote-opened > :not(.xnote-open) { display: none !important; }
-#xnote-panel main > .xnote-opened > .xnote-open { display: block !important; }
+#xrevamp-panel main:not(.xrevamp-searching) :is(.xrevamp-page, .xrevamp-page-title) { display: none; }
+#xrevamp-panel main.xrevamp-searching :is(.xrevamp-drill, section > h3) { display: none; }
+#xrevamp-panel main.xrevamp-searching :is(.xrevamp-backup, .xrevamp-tools, .xrevamp-about, .xrevamp-miss) { display: none !important; }
+#xrevamp-panel main > .xrevamp-opened > :not(.xrevamp-open) { display: none !important; }
+#xrevamp-panel main > .xrevamp-opened > .xrevamp-open { display: block !important; }
 
 /* X's switch: grey off, brand blue on, a white knob that slides. The checkbox stays a checkbox. */
-#xnote-panel input[type="checkbox"] {
+#xrevamp-panel input[type="checkbox"] {
   appearance: none; position: relative; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 9999px;
   background: var(--x-neutral-500, gray); cursor: pointer; transition: background-color 0.2s;
 }
-#xnote-panel input[type="checkbox"]::before {
+#xrevamp-panel input[type="checkbox"]::before {
   content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.15); transition: transform 0.2s;
 }
-#xnote-panel input[type="checkbox"]:checked { background: var(--brand); }
-#xnote-panel input[type="checkbox"]:checked::before { transform: translateX(14px); }
-#xnote-panel input[type="checkbox"]:indeterminate { background: color-mix(in srgb, var(--brand) 50%, var(--x-neutral-500, gray)); }
-#xnote-panel input[type="checkbox"]:indeterminate::before { transform: translateX(7px); }
-#xnote-panel input[type="checkbox"]:hover { opacity: 0.9; }
-@media (prefers-reduced-motion: reduce) { #xnote-panel input[type="checkbox"], #xnote-panel input[type="checkbox"]::before { transition: none; } }
+#xrevamp-panel input[type="checkbox"]:checked { background: var(--brand); }
+#xrevamp-panel input[type="checkbox"]:checked::before { transform: translateX(14px); }
+#xrevamp-panel input[type="checkbox"]:indeterminate { background: color-mix(in srgb, var(--brand) 50%, var(--x-neutral-500, gray)); }
+#xrevamp-panel input[type="checkbox"]:indeterminate::before { transform: translateX(7px); }
+#xrevamp-panel input[type="checkbox"]:hover { opacity: 0.9; }
+@media (prefers-reduced-motion: reduce) { #xrevamp-panel input[type="checkbox"], #xrevamp-panel input[type="checkbox"]::before { transition: none; } }
 
 /* Fields: X's grey filled box, a brand border when in use. */
-#xnote-panel :is(input[type="number"], input[type="text"], input[type="search"], textarea) {
+#xrevamp-panel :is(input[type="number"], input[type="text"], input[type="search"], textarea) {
   flex: none; border: 1px solid transparent; background: var(--hover); color: inherit; font: inherit; outline: none;
 }
-#xnote-panel :is(input[type="number"], input[type="text"], textarea) { padding: 8px 12px; border-radius: 8px; }
-#xnote-panel :is(input, textarea):focus { border-color: var(--brand); background: transparent; }
-#xnote-panel input:invalid { border-color: var(--x-border-destructive, rgb(244, 33, 46)); }
-#xnote-panel input[type="number"] { width: 96px; }
-#xnote-panel label:has(> input[type="text"]) { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
-#xnote-panel input[type="text"] { box-sizing: border-box; width: 100%; }
-#xnote-panel details { padding: 0 16px 12px; font-size: 13px; }
-#xnote-panel label details { padding: 0; }
-#xnote-panel summary { width: max-content; color: var(--fg2); cursor: pointer; }
-#xnote-panel details dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 0; }
-#xnote-panel details :is(dt, dd) { margin: 0; }
-#xnote-panel details dt { font-family: ui-monospace, Menlo, monospace; }
-#xnote-panel [role="status"] { margin: 0; padding: 12px 16px; color: var(--x-border-destructive, rgb(244, 33, 46)); }
-#xnote-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; resize: vertical; font: 12px/16px ui-monospace, Menlo, monospace; }
-#xnote-panel :is(.xnote-backup, .xnote-tools) > small { display: block; padding: 0 16px; }
-#xnote-panel .xnote-about > p { margin: 0; padding: 12px 16px; color: var(--fg2); }
-#xnote-panel .xnote-about dl { display: grid; grid-template-columns: max-content 1fr; gap: 12px 32px; margin: 0; padding: 4px 16px 12px; }
-#xnote-panel .xnote-about :is(dt, dd) { margin: 0; }
-#xnote-panel .xnote-about dt { color: var(--fg2); }
-#xnote-panel .xnote-about a { color: var(--brand); text-decoration: none; }
-#xnote-panel .xnote-about a:hover { text-decoration: underline; }
-#xnote-panel .xnote-backup > textarea { width: calc(100% - 32px); margin: 8px 16px 0; }
-#xnote-panel .xnote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
-#xnote-panel .xnote-actions button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 9999px; font-weight: 700; }
-#xnote-panel .xnote-actions button:hover { background: var(--hover); }
-#xnote-panel .xnote-actions output { color: var(--fg2); font-size: 13px; }
+#xrevamp-panel :is(input[type="number"], input[type="text"], textarea) { padding: 8px 12px; border-radius: 8px; }
+#xrevamp-panel :is(input, textarea):focus { border-color: var(--brand); background: transparent; }
+#xrevamp-panel input:invalid { border-color: var(--x-border-destructive, rgb(244, 33, 46)); }
+#xrevamp-panel input[type="number"] { width: 96px; }
+#xrevamp-panel label:has(> input[type="text"]) { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
+#xrevamp-panel input[type="text"] { box-sizing: border-box; width: 100%; }
+#xrevamp-panel details { padding: 0 16px 12px; font-size: 13px; }
+#xrevamp-panel label details { padding: 0; }
+#xrevamp-panel summary { width: max-content; color: var(--fg2); cursor: pointer; }
+#xrevamp-panel details dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 0; }
+#xrevamp-panel details :is(dt, dd) { margin: 0; }
+#xrevamp-panel details dt { font-family: ui-monospace, Menlo, monospace; }
+#xrevamp-panel [role="status"] { margin: 0; padding: 12px 16px; color: var(--x-border-destructive, rgb(244, 33, 46)); }
+#xrevamp-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; resize: vertical; font: 12px/16px ui-monospace, Menlo, monospace; }
+#xrevamp-panel :is(.xrevamp-backup, .xrevamp-tools) > small { display: block; padding: 0 16px; }
+#xrevamp-panel .xrevamp-about > p { margin: 0; padding: 12px 16px; color: var(--fg2); }
+#xrevamp-panel .xrevamp-about dl { display: grid; grid-template-columns: max-content 1fr; gap: 12px 32px; margin: 0; padding: 4px 16px 12px; }
+#xrevamp-panel .xrevamp-about :is(dt, dd) { margin: 0; }
+#xrevamp-panel .xrevamp-about dt { color: var(--fg2); }
+#xrevamp-panel .xrevamp-about a { color: var(--brand); text-decoration: none; }
+#xrevamp-panel .xrevamp-about a:hover { text-decoration: underline; }
+#xrevamp-panel .xrevamp-backup > textarea { width: calc(100% - 32px); margin: 8px 16px 0; }
+#xrevamp-panel .xrevamp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
+#xrevamp-panel .xrevamp-actions button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 9999px; font-weight: 700; }
+#xrevamp-panel .xrevamp-actions button:hover { background: var(--hover); }
+#xrevamp-panel .xrevamp-actions output { color: var(--fg2); font-size: 13px; }
 `
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
@@ -286,7 +286,7 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     const toggle = RESUME.find((name) => name === key)
     if (cache && toggle) {
       const line = el('small')
-      line.className = 'xnote-cache'
+      line.className = 'xrevamp-cache'
       const count = el('span')
       const clear = el('button', t('clearCache'))
       clear.type = 'button'
@@ -403,7 +403,7 @@ function groupRow(store: Store, group: keyof typeof GROUPS) {
 /** Export the settings as JSON to copy or download; import them from pasted text or a file. */
 const actions = (...nodes: Node[]) => {
   const box = el('div')
-  box.className = 'xnote-actions'
+  box.className = 'xrevamp-actions'
   box.append(...nodes)
   return box
 }
@@ -433,13 +433,13 @@ function troubleshoot(tools: Tools) {
   const copy = button('copyText', () => {
     navigator.clipboard.writeText(tools.log.text()).then(() => (status.textContent = t('copied')), refresh)
   })
-  const download = button('downloadFile', () => saveFile(tools.log.text(), `xnote-debug-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}.log`, 'text/plain'))
+  const download = button('downloadFile', () => saveFile(tools.log.text(), `x-revamp-debug-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}.log`, 'text/plain'))
   const clear = button('clearCache', () => {
     tools.log.clear()
     refresh()
   })
   const box = el('div')
-  box.className = 'xnote-tools'
+  box.className = 'xrevamp-tools'
   box.append(
     actions(copy, download, clear, status),
     el('h3', t('selfTest')),
@@ -449,12 +449,12 @@ function troubleshoot(tools: Tools) {
   return box
 }
 
-const REPO = 'https://github.com/evan-hakuya/xnote'
+const REPO = 'https://github.com/evan-hakuya/x-revamp'
 
-/** What xnote is: its version, where it lives and where to tell about a problem. */
+/** What X-Revamp is: its version, where it lives and where to tell about a problem. */
 function about() {
   const box = el('div')
-  box.className = 'xnote-about'
+  box.className = 'xrevamp-about'
   const list = el('dl')
   const link = (href: string, text = href.replace('https://', '')) => {
     const a = el('a', text)
@@ -494,7 +494,7 @@ function backup(store: Store) {
       () => ((shown.open = true), exported.select()), // no clipboard access: leave it selected to copy by hand
     )
   })
-  const download = button('downloadFile', () => saveFile(exported.value, 'xnote-settings.json', 'application/json'))
+  const download = button('downloadFile', () => saveFile(exported.value, 'x-revamp-settings.json', 'application/json'))
 
   const pasted = el('textarea')
   pasted.spellcheck = false
@@ -549,7 +549,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
   document.head.append(el('style', CSS))
 
   const dialog = el('dialog')
-  dialog.id = 'xnote-panel'
+  dialog.id = 'xrevamp-panel'
   dialog.setAttribute('aria-label', t('settings'))
   // A click on the backdrop lands on the dialog element itself.
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
@@ -563,17 +563,17 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
   }
 
   // Left: the master switch stays in sight whichever category is open; then search and the categories.
-  // Not an <aside>: beside a <main> it would match X's right sidebar, which xnote's rules hide.
+  // Not an <aside>: beside a <main> it would match X's right sidebar, which X-Revamp's rules hide.
   const aside = el('div')
-  aside.className = 'xnote-side'
+  aside.className = 'xrevamp-side'
   const master = row(store, 'enabled')
-  master.classList.add('xnote-master')
+  master.classList.add('xrevamp-master')
   const search = el('input')
   search.type = 'search'
   search.placeholder = t('searchSettings')
   search.setAttribute('aria-label', t('searchSettings'))
   const searchBox = el('div')
-  searchBox.className = 'xnote-search'
+  searchBox.className = 'xrevamp-search'
   searchBox.innerHTML = xIcon('icon-search')
   searchBox.append(search)
   const nav = el('nav')
@@ -587,7 +587,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
   header.append(back, heading, iconButton('close', 'icon-close-md', () => dialog.close()))
   const main = el('main')
   const empty = el('p', t('noMatch'))
-  empty.className = 'xnote-empty'
+  empty.className = 'xrevamp-empty'
   empty.hidden = true
   main.append(notice, empty)
 
@@ -604,15 +604,15 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
         // A row that opens the section as a page, with how many of its switches are on.
         const open = el('button')
         open.type = 'button'
-        open.className = 'xnote-drill'
+        open.className = 'xrevamp-drill'
         const count = el('span')
         open.append(el('span', t(section.title)), count)
         open.insertAdjacentHTML('beforeend', xIcon('icon-chevron-right-md'))
         const switches = section.keys.filter((key) => typeof defaults[key] === 'boolean')
         store.subscribe((values) => (count.textContent = `${switches.filter((key) => isOn(values, key)).length} / ${switches.length}`))
         open.addEventListener('click', () => openPage(page, box, section.title!))
-        heading3!.className = 'xnote-page-title'
-        box.className = 'xnote-page'
+        heading3!.className = 'xrevamp-page-title'
+        box.className = 'xrevamp-page'
         page.append(open)
         behind.push(heading3!, box)
         continue
@@ -623,7 +623,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
     page.append(...behind)
     if (title === 'catPromo') page.querySelector('section')!.append(groupRow(store, 'hideGrok'), groupRow(store, 'hideUpsells'))
     if (title === 'catBackup') {
-      page.className = 'xnote-backup'
+      page.className = 'xrevamp-backup'
       page.append(...backup(store))
       nav.append(el('hr')) // apart from the settings, as X sets off its own last group
     }
@@ -649,12 +649,12 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
   })
   let current = 0
   const closePage = () => {
-    for (const node of main.querySelectorAll('.xnote-opened, .xnote-open')) node.classList.remove('xnote-opened', 'xnote-open')
+    for (const node of main.querySelectorAll('.xrevamp-opened, .xrevamp-open')) node.classList.remove('xrevamp-opened', 'xrevamp-open')
     back.hidden = true
   }
   const openPage = (page: HTMLElement, box: HTMLElement, title: MessageKey) => {
-    page.classList.add('xnote-opened')
-    box.classList.add('xnote-open')
+    page.classList.add('xrevamp-opened')
+    box.classList.add('xrevamp-open')
     heading.textContent = t(title)
     back.hidden = false
     main.scrollTop = 0
@@ -664,7 +664,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
     current = index
     closePage()
     search.value = ''
-    main.classList.remove('xnote-searching')
+    main.classList.remove('xrevamp-searching')
     empty.hidden = true
     heading.textContent = t(pages[index].title)
     pages.forEach(({ tab, page }, other) => {
@@ -679,7 +679,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
     if (!query) return show(current)
     closePage()
     heading.textContent = t('settings')
-    main.classList.add('xnote-searching')
+    main.classList.add('xrevamp-searching')
     let found = false
     for (const { tab, page } of pages) {
       tab.setAttribute('aria-current', 'false')
@@ -689,11 +689,11 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache, tools?: T
         let any = false
         for (const label of section.querySelectorAll<HTMLElement>(':scope > label')) {
           const hit = !label.hidden && label.textContent!.toLowerCase().includes(query)
-          label.classList.toggle('xnote-miss', !hit)
+          label.classList.toggle('xrevamp-miss', !hit)
           any ||= hit
         }
-        section.classList.toggle('xnote-miss', !any)
-        if (section.previousElementSibling?.tagName === 'H3') section.previousElementSibling.classList.toggle('xnote-miss', !any)
+        section.classList.toggle('xrevamp-miss', !any)
+        if (section.previousElementSibling?.tagName === 'H3') section.previousElementSibling.classList.toggle('xrevamp-miss', !any)
         found ||= any
       }
     }
@@ -718,8 +718,8 @@ export function installPanel(store: Store, getNotice: () => MessageKey | null, c
     notice.hidden = !message
     notice.textContent = message ? t(message) : ''
     dialog.showModal()
-    // showModal focuses the first control, the master switch, where a stray Space would turn xnote off.
-    const tab = dialog.querySelector<HTMLElement>('nav [aria-current="true"]') ?? dialog.querySelector('.xnote-side input[type="search"]')
+    // showModal focuses the first control, the master switch, where a stray Space would turn X-Revamp off.
+    const tab = dialog.querySelector<HTMLElement>('nav [aria-current="true"]') ?? dialog.querySelector('.xrevamp-side input[type="search"]')
     tab?.focus({ focusVisible: false } as FocusOptions)
   }
 
@@ -740,8 +740,8 @@ export function installPanel(store: Store, getNotice: () => MessageKey | null, c
     svg?.removeAttribute('data-icon')
     svg?.replaceChildren(path)
     const label = entry.querySelector('span[data-label]')
-    label?.setAttribute('data-label', 'xnote')
-    if (label) label.textContent = 'xnote'
+    label?.setAttribute('data-label', 'X-Revamp')
+    if (label) label.textContent = 'X-Revamp'
     entry.addEventListener('click', open)
     more.after(entry)
   }
@@ -753,6 +753,6 @@ export function installPanel(store: Store, getNotice: () => MessageKey | null, c
   // The manager's menu opens the window too. Its entry is what lets the navigation's entry hide.
   if (typeof GM_registerMenuCommand === 'function') {
     GM_registerMenuCommand(t('settings'), open)
-    document.documentElement.classList.add('xnote-menu')
+    document.documentElement.classList.add('xrevamp-menu')
   }
 }

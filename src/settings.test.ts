@@ -4,7 +4,7 @@ import { createStore, defaults, GROUPS } from './settings.ts'
 
 function fakeStorage(initial?: string) {
   const data = new Map<string, string>()
-  if (initial !== undefined) data.set('xnote:settings', initial)
+  if (initial !== undefined) data.set('xrevamp:settings', initial)
   return {
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => void data.set(key, value),
@@ -19,6 +19,15 @@ test('ignores corrupt data, unknown keys and wrong types', () => {
   assert.deepEqual(createStore(fakeStorage('{not json')).get(), defaults)
   assert.deepEqual(createStore(fakeStorage('null')).get(), defaults)
   assert.deepEqual(createStore(fakeStorage('{"enabled":"no","other":1}')).get(), defaults)
+})
+
+test('takes the settings over from xnote, once', () => {
+  const storage = fakeStorage()
+  storage.setItem('xnote:settings', '{"cardGap":20,"hideXnoteNav":true}')
+  assert.equal(createStore(storage).get().cardGap, 20)
+  assert.equal(createStore(storage).get().hideXRevampNav, true)
+  storage.setItem('xnote:settings', '{"cardGap":30}')
+  assert.equal(createStore(storage).get().cardGap, 20)
 })
 
 test('persists a change and notifies listeners', () => {

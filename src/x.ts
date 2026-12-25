@@ -1,4 +1,4 @@
-// Everything xnote knows about X's new web front end (x-web) lives here: the page marks and how
+// Everything X-Revamp knows about X's new web front end (x-web) lives here: the page marks and how
 // to read posts from its Relay store. docs/x-web.md lists where each one was found; ADR-0004 says why.
 import { fibers } from './react.ts'
 
@@ -156,8 +156,8 @@ export function interceptOptions(v: Virtualizer, transform: (options: Virtualize
   if (!proto || Object.getOwnPropertyDescriptor(proto, 'options')) return
   Object.defineProperty(proto, 'options', {
     configurable: true,
-    get() { return this.xnoteOptions },
-    set(options) { this.xnoteOptions = transform(options) },
+    get() { return this.xrevampOptions },
+    set(options) { this.xrevampOptions = transform(options) },
   })
 }
 
@@ -237,7 +237,7 @@ export function walk(source: Source, record: any, ...path: string[]): any {
 
 export type Post = { id: string; screenName: string; name: string; text: string; media: any[]; quoted: string | null; createdAt?: Date }
 
-/** A post as xnote needs it, or null when the store does not have it. */
+/** A post as X-Revamp needs it, or null when the store does not have it. */
 export function readPost(source: Source, restId: string): Post | null {
   const tweet = resolve(source, tweetRecordId(restId))
   if (tweet?.__typename !== 'Tweet') return null

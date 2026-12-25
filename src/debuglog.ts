@@ -7,7 +7,7 @@ import { timelineEntries, timelineEntry, TIMELINE } from './x.ts'
 // this browser only, to find out afterwards why a post went missing or the masonry moved.
 
 declare const GM_info: { script?: { version?: string } } | undefined
-const KEY = 'xnote:debuglog'
+const KEY = 'xrevamp:debuglog'
 const MAX = 3000 // entries kept, the oldest go first
 export type LogEntry = [time: number, type: string, data?: unknown]
 
@@ -26,7 +26,7 @@ export function showKey(combo: string, mac = /Mac|iP(hone|ad)/.test(navigator.pl
   return mac ? mods.join('') + key : [...mods, key].join('+')
 }
 
-/** A card drawn now: its height and top in the window, its lane, and xnote's marks on it. */
+/** A card drawn now: its height and top in the window, its lane, and X-Revamp's marks on it. */
 export type Card = { h: number; top: number; lane: string; marks: string }
 
 /**
@@ -77,7 +77,7 @@ export function installDebugLog(store: Store) {
   setInterval(save, 2000)
   addEventListener('pagehide', save)
 
-  // Who moved the page: X's code or xnote's, from the stack of each scroll it is told to make.
+  // Who moved the page: X's code or X-Revamp's, from the stack of each scroll it is told to make.
   const page = pageWindow() as Window & Record<'scrollTo' | 'scrollBy', (...args: unknown[]) => void>
   const own = { scrollTo: page.scrollTo, scrollBy: page.scrollBy }
   let writer = ''
@@ -105,7 +105,7 @@ export function installDebugLog(store: Store) {
     if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return
     event.preventDefault()
     log('MARK')
-    const note = Object.assign(document.createElement('div'), { textContent: 'xnote ● MARK' })
+    const note = Object.assign(document.createElement('div'), { textContent: 'X-Revamp ● MARK' })
     note.style.cssText = 'position:fixed;left:50%;top:16px;z-index:2147483647;transform:translateX(-50%);padding:6px 14px;border-radius:9999px;background:rgb(29,155,240);color:#fff;font:13px/18px system-ui,sans-serif'
     document.body.append(note)
     setTimeout(() => note.remove(), 1200)
@@ -115,7 +115,7 @@ export function installDebugLog(store: Store) {
   let classes = ''
   onPageChange(() => {
     if (pagePath() !== path) log('page', (path = pagePath()))
-    const now = ['xnote-masonry', 'xnote-sheet', 'xnote-wide'].filter((name) => document.documentElement.classList.contains(name)).join(' ')
+    const now = ['xrevamp-masonry', 'xrevamp-sheet', 'xrevamp-wide'].filter((name) => document.documentElement.classList.contains(name)).join(' ')
     if (now !== classes) log('state', (classes = now))
   })
 
@@ -140,12 +140,12 @@ export function installDebugLog(store: Store) {
       const id = timelineEntry(li)?.entry_id
       if (!id) continue
       const box = li.getBoundingClientRect()
-      next.set(id, { h: Math.round(box.height), top: box.top, lane: li.style.getPropertyValue('--xnote-lane'), marks: [li.dataset.xnote, li.dataset.xnoteQuote].filter(Boolean).join(' ') })
+      next.set(id, { h: Math.round(box.height), top: box.top, lane: li.style.getPropertyValue('--xrevamp-lane'), marks: [li.dataset.xrevamp, li.dataset.xrevampQuote].filter(Boolean).join(' ') })
     }
     const nextItems = ul?.firstElementChild ? timelineEntries(ul.firstElementChild).map((entry) => entry.entry_id ?? '') : []
     // Another page's list is another list, not a change of this one.
     if (listPath === pagePath()) for (const [type, data] of compare(cards, next, items, nextItems, innerHeight)) log(type, data)
-    else if (nextItems.length) log('list', { items: nextItems.length, lanes: ul instanceof HTMLElement ? ul.style.getPropertyValue('--xnote-lanes') : '' })
+    else if (nextItems.length) log('list', { items: nextItems.length, lanes: ul instanceof HTMLElement ? ul.style.getPropertyValue('--xrevamp-lanes') : '' })
     listPath = pagePath()
     cards = next
     items = nextItems
@@ -164,7 +164,7 @@ export function installDebugLog(store: Store) {
   return {
     count: () => entries.length,
     /** The log as text: the settings first, then one line per entry. */
-    text: () => [`xnote debug log, ${stamp(Date.now())}`, `settings ${JSON.stringify(store.get())}`, '', ...entries.map(([time, type, data]) => `${stamp(time)} ${type}${data === undefined ? '' : ` ${typeof data === 'string' ? data : JSON.stringify(data)}`}`)].join('\n'),
+    text: () => [`X-Revamp debug log, ${stamp(Date.now())}`, `settings ${JSON.stringify(store.get())}`, '', ...entries.map(([time, type, data]) => `${stamp(time)} ${type}${data === undefined ? '' : ` ${typeof data === 'string' ? data : JSON.stringify(data)}`}`)].join('\n'),
     clear: () => {
       entries = []
       localStorage.removeItem(KEY)

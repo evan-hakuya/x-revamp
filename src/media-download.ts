@@ -38,21 +38,21 @@ const DOWNLOAD_ALL_ICON = 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5zm14-3h2v6H3v
 
 const TOOLBOX_CSS = `
 /* A row at the top centre of the media, between X's close and side buttons, in their look. */
-.xnote-toolbox { position:absolute; z-index:20; top:12px; left:50%; translate:-50% 0; display:flex; align-items:center; gap:12px; pointer-events:none; transition:opacity 0.2s ease; }
+.xrevamp-toolbox { position:absolute; z-index:20; top:12px; left:50%; translate:-50% 0; display:flex; align-items:center; gap:12px; pointer-events:none; transition:opacity 0.2s ease; }
 /* Out of the way while the pointer rests; the next move brings it back. */
-.xnote-toolbox.xnote-idle:not(:focus-within) { opacity:0; }
-.xnote-toolbox.xnote-idle:not(:focus-within) > div { pointer-events:none; }
-.xnote-toolbox > div { display:flex; gap:4px; pointer-events:auto; }
-.xnote-toolbox [hidden] { display:none !important; }
-.xnote-toolbox button { position:static !important; transform:none !important; display:grid; place-items:center; min-width:36px; height:36px; padding:0; border:0; border-radius:9999px; background:rgb(0 0 0 / 75%); color:#fff; font:700 13px/1 TwitterChirp, -apple-system, system-ui, sans-serif; cursor:pointer; }
-.xnote-toolbox .xnote-zoom-level { min-width:56px; padding:0 8px; }
-.xnote-toolbox .xnote-rotate-left svg { scale:-1 1; }
-.xnote-toolbox button:hover { background:rgb(48 48 48 / 90%); }
-.xnote-toolbox button[disabled] { opacity:0.5; cursor:wait; }
-.xnote-toolbox svg { display:block; width:20px; height:20px; fill:currentColor; }
-.xnote-zoomed { cursor:grab; }
-.xnote-zoomed:active { cursor:grabbing; }
-:is(.xnote-dl-item, .xnote-dl-ctx):hover { background-color:light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03)) !important; }
+.xrevamp-toolbox.xrevamp-idle:not(:focus-within) { opacity:0; }
+.xrevamp-toolbox.xrevamp-idle:not(:focus-within) > div { pointer-events:none; }
+.xrevamp-toolbox > div { display:flex; gap:4px; pointer-events:auto; }
+.xrevamp-toolbox [hidden] { display:none !important; }
+.xrevamp-toolbox button { position:static !important; transform:none !important; display:grid; place-items:center; min-width:36px; height:36px; padding:0; border:0; border-radius:9999px; background:rgb(0 0 0 / 75%); color:#fff; font:700 13px/1 TwitterChirp, -apple-system, system-ui, sans-serif; cursor:pointer; }
+.xrevamp-toolbox .xrevamp-zoom-level { min-width:56px; padding:0 8px; }
+.xrevamp-toolbox .xrevamp-rotate-left svg { scale:-1 1; }
+.xrevamp-toolbox button:hover { background:rgb(48 48 48 / 90%); }
+.xrevamp-toolbox button[disabled] { opacity:0.5; cursor:wait; }
+.xrevamp-toolbox svg { display:block; width:20px; height:20px; fill:currentColor; }
+.xrevamp-zoomed { cursor:grab; }
+.xrevamp-zoomed:active { cursor:grabbing; }
+:is(.xrevamp-dl-item, .xrevamp-dl-ctx):hover { background-color:light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03)) !important; }
 `
 
 let styled = false
@@ -376,16 +376,16 @@ export function createMediaToolbox(opts: ToolboxOptions) {
   let view: View = { x: 0, y: 0, scale: 1 }
 
   const root = document.createElement('div')
-  root.className = 'xnote-toolbox'
+  root.className = 'xrevamp-toolbox'
   const group = (...buttons: HTMLElement[]) => {
     const box = document.createElement('div')
     box.append(...buttons)
     return box
   }
   const level = iconButton(t('fitWindow'), '', () => set({ x: 0, y: 0, scale: 1 }))
-  level.className = 'xnote-zoom-level'
+  level.className = 'xrevamp-zoom-level'
   const left = iconButton(t('rotateLeft'), ROTATE_ICON, () => rotate(-90))
-  left.className = 'xnote-rotate-left'
+  left.className = 'xrevamp-rotate-left'
   const zoom = group(
     iconButton(t('zoomOut'), ZOOM_OUT_ICON, () => zoomBy(1 / 1.25)),
     level,
@@ -408,7 +408,7 @@ export function createMediaToolbox(opts: ToolboxOptions) {
     if (!target) return
     const zoomed = view.scale !== 1 || view.x !== 0 || view.y !== 0
     target.style.transform = zoomed || rotation ? `translate(${view.x}px, ${view.y}px) rotate(${rotation}deg) scale(${view.scale})` : ''
-    target.classList.toggle('xnote-zoomed', view.scale > 1)
+    target.classList.toggle('xrevamp-zoomed', view.scale > 1)
     level.textContent = `${Math.round(view.scale * 100)}%`
   }
   /** Follows the media on show; a new one starts unrotated at the fit size. */
@@ -417,7 +417,7 @@ export function createMediaToolbox(opts: ToolboxOptions) {
     if (next !== target) {
       if (target) {
         target.style.transform = ''
-        target.classList.remove('xnote-zoomed')
+        target.classList.remove('xrevamp-zoomed')
       }
       target = next
       rotation = 0
@@ -438,7 +438,7 @@ export function createMediaToolbox(opts: ToolboxOptions) {
     rotation += degrees
     apply()
   }
-  // From the centre of the media as laid out, before xnote moved it.
+  // From the centre of the media as laid out, before X-Revamp moved it.
   const fromCentre = (clientX: number, clientY: number) => {
     const rect = target!.getBoundingClientRect()
     return { x: clientX - (rect.left + rect.width / 2 - view.x), y: clientY - (rect.top + rect.height / 2 - view.y) }
@@ -455,9 +455,9 @@ export function createMediaToolbox(opts: ToolboxOptions) {
   let idle = 0
   let over = false
   const wake = () => {
-    root.classList.remove('xnote-idle')
+    root.classList.remove('xrevamp-idle')
     clearTimeout(idle)
-    idle = window.setTimeout(() => !over && !drag && root.classList.add('xnote-idle'), 2000)
+    idle = window.setTimeout(() => !over && !drag && root.classList.add('xrevamp-idle'), 2000)
   }
   root.addEventListener('pointerenter', () => ((over = true), wake()))
   root.addEventListener('pointerleave', () => ((over = false), wake()))
@@ -469,12 +469,12 @@ export function createMediaToolbox(opts: ToolboxOptions) {
     const now = event.timeStamp
     if (now - lastMove > 100) moveStart = now
     lastMove = now
-    if (!root.classList.contains('xnote-idle') || now - moveStart >= 250) wake()
+    if (!root.classList.contains('xrevamp-idle') || now - moveStart >= 250) wake()
   })
   surface.addEventListener('pointerleave', (event) => {
     if (root.contains(event.relatedTarget as Node)) return
     clearTimeout(idle)
-    root.classList.add('xnote-idle')
+    root.classList.add('xrevamp-idle')
   })
   wake() // shown at first, so it is found
   let gesture: { axis: WheelAxis; at: number } | undefined
@@ -554,7 +554,7 @@ export function createMediaToolbox(opts: ToolboxOptions) {
   const reset = () => {
     if (target) {
       target.style.transform = ''
-      target.classList.remove('xnote-zoomed')
+      target.classList.remove('xrevamp-zoomed')
     }
     target = null
     sync()
@@ -609,15 +609,15 @@ export function installMediaDownload(store: Store) {
     if (caret) {
       const data = mediaFromNode(caret)
       if (!data?.items.length) return
-      const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xnote-dl-item):not(.xnote-share-item)`)]
-      const last = menu.querySelector('.xnote-share-item') ?? items.at(-1)
-      const existing = menu.querySelector('.xnote-dl-item')
+      const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xrevamp-dl-item):not(.xrevamp-share-item)`)]
+      const last = menu.querySelector('.xrevamp-share-item') ?? items.at(-1)
+      const existing = menu.querySelector('.xrevamp-dl-item')
       if (existing) return void (last && last.nextElementSibling !== existing && last.after(existing))
       const model = items.find((item) => item.querySelector('svg') && item.querySelector('span'))
       if (!model || !last) return
       const label = data.items.length > 1 ? t('downloadAllMedia') : t('downloadMedia')
       const icon = data.items.length > 1 ? DOWNLOAD_ALL_ICON : DOWNLOAD_ICON
-      const entry = cloneMenuItem(model, 'xnote-dl-item', label, icon, () => {
+      const entry = cloneMenuItem(model, 'xrevamp-dl-item', label, icon, () => {
         caret.click()
         void downloadAll(store, data.items, data.ctx)
       })
@@ -628,10 +628,10 @@ export function installMediaDownload(store: Store) {
     // 2. X's native right-click menu on a photo ("Copy photo address")
     if (lastRightClickedMedia) {
       const snapshot = lastRightClickedMedia
-      const items = [...menu.querySelectorAll('[role="menuitem"]:not(.xnote-dl-ctx)')]
+      const items = [...menu.querySelectorAll('[role="menuitem"]:not(.xrevamp-dl-ctx)')]
       const last = items.at(-1)
       if (!last) return
-      const existing = [...menu.querySelectorAll('.xnote-dl-ctx')]
+      const existing = [...menu.querySelectorAll('.xrevamp-dl-ctx')]
       if (existing.length) {
         let anchor: Element = last
         for (const node of existing) {
@@ -646,13 +646,13 @@ export function installMediaDownload(store: Store) {
         lastRightClickedMedia = null
         document.body.click()
       }
-      const one = cloneMenuItem(model, 'xnote-dl-ctx', t('downloadMedia'), DOWNLOAD_ICON, () => {
+      const one = cloneMenuItem(model, 'xrevamp-dl-ctx', t('downloadMedia'), DOWNLOAD_ICON, () => {
         closeMenu()
         void downloadSingle(store, snapshot.items[snapshot.index], snapshot.ctx, snapshot.index + 1)
       })
       last.after(one)
       if (snapshot.items.length > 1) {
-        const all = cloneMenuItem(model, 'xnote-dl-ctx', t('downloadAllMedia'), DOWNLOAD_ALL_ICON, () => {
+        const all = cloneMenuItem(model, 'xrevamp-dl-ctx', t('downloadAllMedia'), DOWNLOAD_ALL_ICON, () => {
           closeMenu()
           void downloadAll(store, snapshot.items, snapshot.ctx)
         })

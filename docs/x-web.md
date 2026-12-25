@@ -7,7 +7,7 @@
 | 用途 | 标记 |
 |---|---|
 | 识别新版 | `html[data-app-version]`、`html[data-theme="light|dark|dim"]`；脚本 `abs.twimg.com/x-web/…` |
-| `<html>` 的 class | X 的应用启动时会整体重写，冲掉 xnote 加的类；`page.ts` 的 `keepRootClasses` 补回 |
+| `<html>` 的 class | X 的应用启动时会整体重写，冲掉 X-Revamp 加的类；`page.ts` 的 `keepRootClasses` 补回 |
 | 页面宽度 | `body > div` 是居中的盒子（`max-w-[1024px] xl:max-w-[1280px]`），在自己的 class 里定义 `--x-main-column-width:600px`；里面是「导航列 + 内容网格」，内容网格是 `main` 和 `aside`（右侧栏） |
 | 时间线宽度 | 列表外层 `max-w-[var(--x-timeline-max-width,600px)]` |
 | 横幅 | 个人主页 `main a[href$="/header_photo"] > div`，`aspect-[3/1]`；列表 `/i/lists/<ID>` 没有标记，只有类名 `aspect-3/1` |
@@ -37,10 +37,10 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 列表 | `main ul:has(> li[data-index])`，`ul` 的 `height` 是总高度 |
 | 条目 | `li[data-index]`，`position:absolute; transform:translateY(…)`，会被回收复用 |
 | 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
-| 虚拟列表（2026-12-17 起） | 又是 TanStack Virtual（X 改过的版本，有 `lanes`、`laneAssignments`）。实例在 `li` fiber 往上约 5 层组件的 `props.virtualizer`（更早的版本在 hook state 里，`findVirtualizer` 两处都找）。`li` 没有 `data-key`。2026-12-16 那一天是 X 自写的单列组件（`li` 有 `data-key`，`findList`），做法见 ADR-0005；两种 xnote 都支持 |
-| 卡片变高时滚动 | X 的 `resizeItem` 在窗口上方的条目变高时把页面下移同样的量（`applyScrollAdjustment`），只有单列时才对。实例上的 `shouldAdjustScrollPositionOnItemSizeChange(item, delta, instance)` 可以改这个判断，xnote 在多列时只认和窗口里第一张卡同列的条目（`movesPlace`） |
+| 虚拟列表（2026-12-17 起） | 又是 TanStack Virtual（X 改过的版本，有 `lanes`、`laneAssignments`）。实例在 `li` fiber 往上约 5 层组件的 `props.virtualizer`（更早的版本在 hook state 里，`findVirtualizer` 两处都找）。`li` 没有 `data-key`。2026-12-16 那一天是 X 自写的单列组件（`li` 有 `data-key`，`findList`），做法见 ADR-0005；两种 X-Revamp 都支持 |
+| 卡片变高时滚动 | X 的 `resizeItem` 在窗口上方的条目变高时把页面下移同样的量（`applyScrollAdjustment`），只有单列时才对。实例上的 `shouldAdjustScrollPositionOnItemSizeChange(item, delta, instance)` 可以改这个判断，X-Revamp 在多列时只认和窗口里第一张卡同列的条目（`movesPlace`） |
 | 视频自动播放 | 视频往上 3 层左右的组件从 context 读 `{id, registry, visibilityThreshold}`。`registry` 的状态和选片逻辑都是私有的（`#` 字段、模块内函数）：在「可见比例 ≥ 阈值（25）」的视频里，挑与窗口中心横向加纵向距离最小的；页面在顶部时，挑离顶边最近的。能改的只有公开方法 `updateVisibility(id, percent, rect)`。组件登记的 id 是 `video-` 加它的第一个 hook（useId），登记的元素是第二个 hook（ref）的 `current`（`groupVideo`） |
-| 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
+| 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xrevamp`（会被回收，`data-xrevamp-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
 | 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，标签是 `a[role=tab][href="/explore/tabs/<for_you、trending、news、sports、entertainment>"]`；内容在 `section`，条目是 `trend-…`、`trends-…`、`frame-…Trending…`、`who-to-follow-…`。2026-12-11 这个账号的新闻、体育、娱乐都是空的 |
 | 发帖框工具条 | `[data-truncated-list]`，里面有「生成图片」（Grok 图标） |
@@ -90,11 +90,11 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 
 X 用 TanStack Router。实例在 React 根附近某个组件的 `props.router`（`navigate`、`history.push`）。查看器是路由遮罩：真实地址是 `当前页?@modal=/…/photo/1`，地址栏显示 `/…/photo/1`，原地址在 `history.state.__tempLocation`。打开查看器要 `navigate({to: 当前页, search: {'@modal': 路径}, mask: {to: 路径}, resetScroll: false})`，否则底下变成帖子页或滚回顶部。
 
-回到时间线时 X 新建一个 `Virtualizer`，带一列和它存下的尺寸；xnote 用 `interceptOptions` 从构造起就给它 lanes（`restoredLanes`），再把离开时各卡的列和高度还给它（`seedPlacement`）。
+回到时间线时 X 新建一个 `Virtualizer`，带一列和它存下的尺寸；X-Revamp 用 `interceptOptions` 从构造起就给它 lanes（`restoredLanes`），再把离开时各卡的列和高度还给它（`seedPlacement`）。
 
-`laneAssignments` 按序号存列，不按 key。X 在列表中间插入或取走一条时，后面每张卡都会拿到相邻卡的列；xnote 在 X 传入新选项前按 key 重排（`lanesFollowCards`）。
+`laneAssignments` 按序号存列，不按 key。X 在列表中间插入或取走一条时，后面每张卡都会拿到相邻卡的列；X-Revamp 在 X 传入新选项前按 key 重排（`lanesFollowCards`）。
 
-推荐流的下一页常带着列表里已有的帖子。X 会把它从原位挪到末尾，再按窗口里第一张卡补一次滚动；多列时补不齐，页面会跳几百到几千像素。xnote 在 X 读到回答前去掉这些帖子（`resume.ts` 的 `dropKnown`）。整页都重复时，条数不变，X 不会再要下一页，所以隔 2 秒后由用户的下一次滚轮调用 X 列表自己的 `onNearEnd`。
+推荐流的下一页常带着列表里已有的帖子。X 会把它从原位挪到末尾，再按窗口里第一张卡补一次滚动；多列时补不齐，页面会跳几百到几千像素。X-Revamp 在 X 读到回答前去掉这些帖子（`resume.ts` 的 `dropKnown`）。整页都重复时，条数不变，X 不会再要下一页，所以隔 2 秒后由用户的下一次滚轮调用 X 列表自己的 `onNearEnd`。
 
 ## 视频字幕
 

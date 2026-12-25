@@ -28,4 +28,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/xnote.user.js dist/xnote.meta.js --generate-notes --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" dist/x-revamp.user.js dist/x-revamp.meta.js --generate-notes --verify-tag

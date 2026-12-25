@@ -71,10 +71,10 @@ export function columnMasonry(ul: HTMLElement, first: ListProps, findList: (item
       if (i === undefined) continue
       const size = `${placed.sizes[i]}px`, lane = String(placed.lanes[i])
       if (li.style.height !== size) li.style.height = size
-      if (li.style.getPropertyValue('--xnote-lane') !== lane) li.style.setProperty('--xnote-lane', lane)
+      if (li.style.getPropertyValue('--xrevamp-lane') !== lane) li.style.setProperty('--xrevamp-lane', lane)
     }
     const overhang = `${placed.overhang}px`
-    if (ul.style.getPropertyValue('--xnote-overhang') !== overhang) ul.style.setProperty('--xnote-overhang', overhang)
+    if (ul.style.getPropertyValue('--xrevamp-overhang') !== overhang) ul.style.setProperty('--xrevamp-overhang', overhang)
   }
   // X measures an item's size in the frame it draws it: lay out right away, not on the next frame.
   const rows = new MutationObserver(layout)

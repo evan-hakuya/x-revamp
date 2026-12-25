@@ -6,23 +6,23 @@ import type { Store } from './settings.ts'
 import { MEDIA_TILE, POST, postId, readPost, relaySource } from './x.ts'
 
 const CSS = `
-html:has(> body > dialog.xnote-media-preview[open]) { overflow:hidden !important; scrollbar-gutter:auto !important; }
-.xnote-media-preview { position:fixed; inset:0; box-sizing:border-box; max-width:none; max-height:none; margin:auto; padding:0; border:0; color:white; }
-.xnote-media-preview[open] { --counter-height:48px; display:grid; grid-template-rows:minmax(0, 1fr) var(--counter-height); }
-.xnote-media-track { grid-row:1; display:flex; min-width:0; min-height:0; overflow:auto hidden; direction:ltr; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; }
-.xnote-media-track > * { flex:0 0 100%; min-width:0; width:100%; height:100%; object-fit:contain; scroll-snap-align:center; }
-.xnote-media-track > div { position:relative; }
-.xnote-media-track > div > video { width:100%; height:100%; object-fit:contain; }
+html:has(> body > dialog.xrevamp-media-preview[open]) { overflow:hidden !important; scrollbar-gutter:auto !important; }
+.xrevamp-media-preview { position:fixed; inset:0; box-sizing:border-box; max-width:none; max-height:none; margin:auto; padding:0; border:0; color:white; }
+.xrevamp-media-preview[open] { --counter-height:48px; display:grid; grid-template-rows:minmax(0, 1fr) var(--counter-height); }
+.xrevamp-media-track { grid-row:1; display:flex; min-width:0; min-height:0; overflow:auto hidden; direction:ltr; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; }
+.xrevamp-media-track > * { flex:0 0 100%; min-width:0; width:100%; height:100%; object-fit:contain; scroll-snap-align:center; }
+.xrevamp-media-track > div { position:relative; }
+.xrevamp-media-track > div > video { width:100%; height:100%; object-fit:contain; }
 /* A bar another extension adds next to a video, at its top left: kept off the close button. */
-.xnote-media-track > div > div:not([id]) { position:absolute !important; inset:0 0 auto 44px !important; }
-.xnote-media-preview button { position:absolute; grid-row:1; align-self:center; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:rgb(0 0 0 / 75%); color:white; cursor:pointer; }
-.xnote-media-preview button svg { display:block; width:20px; height:20px; fill:currentColor; }
-.xnote-media-preview button:hover { background:rgb(48 48 48 / 90%); }
-.xnote-media-preview .close { top:12px; left:12px; }
-.xnote-media-preview :is(.prev, .next) { top:calc((100% - var(--counter-height)) / 2); transform:translateY(-50%); }
-.xnote-media-preview .prev { left:12px; }
-.xnote-media-preview .next { right:12px; }
-.xnote-media-preview output { grid-row:2; place-self:center; font:14px/1.4 sans-serif; outline:none; }
+.xrevamp-media-track > div > div:not([id]) { position:absolute !important; inset:0 0 auto 44px !important; }
+.xrevamp-media-preview button { position:absolute; grid-row:1; align-self:center; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:50%; background:rgb(0 0 0 / 75%); color:white; cursor:pointer; }
+.xrevamp-media-preview button svg { display:block; width:20px; height:20px; fill:currentColor; }
+.xrevamp-media-preview button:hover { background:rgb(48 48 48 / 90%); }
+.xrevamp-media-preview .close { top:12px; left:12px; }
+.xrevamp-media-preview :is(.prev, .next) { top:calc((100% - var(--counter-height)) / 2); transform:translateY(-50%); }
+.xrevamp-media-preview .prev { left:12px; }
+.xrevamp-media-preview .next { right:12px; }
+.xrevamp-media-preview output { grid-row:2; place-self:center; font:14px/1.4 sans-serif; outline:none; }
 `
 
 type Media = { kind: 'photo' | 'video'; url: string; alt: string; poster?: string; loop?: boolean; playlist?: string }
@@ -83,7 +83,7 @@ export function installMediaPreview(store: Store) {
     const selectedIndex = data.index
     let index = data.index
     const box = document.createElement('dialog')
-    box.className = 'xnote-media-preview'
+    box.className = 'xrevamp-media-preview'
     box.setAttribute('aria-label', t('mediaPreview'))
     const button = (name: 'close' | 'previousMedia' | 'nextMedia', path: string, cls: string, action: () => void) => {
       const b = document.createElement('button')
@@ -94,7 +94,7 @@ export function installMediaPreview(store: Store) {
       box.append(b)
     }
     const track = document.createElement('div')
-    track.className = 'xnote-media-track'
+    track.className = 'xrevamp-media-track'
     box.append(track)
     const counter = document.createElement('output')
     // Start on the slide count so arrow navigation doesn't highlight Close.
@@ -120,7 +120,7 @@ export function installMediaPreview(store: Store) {
       content.src = item.url
       if (content instanceof HTMLVideoElement) {
         const { playlist } = item
-        if (playlist) content.addEventListener('play', () => void addCaptions(content, playlist).catch(e => console.warn('[xnote] no captions:', e)), { once: true })
+        if (playlist) content.addEventListener('play', () => void addCaptions(content, playlist).catch(e => console.warn('[X-Revamp] no captions:', e)), { once: true })
         // Immersive Translate puts its captions next to a video in a box with X's old name.
         const player = document.createElement('div')
         player.dataset.testid = 'videoComponent'

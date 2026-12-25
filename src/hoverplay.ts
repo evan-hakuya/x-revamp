@@ -4,7 +4,7 @@ import type { installMediaPreview } from './media-preview.ts'
 import { groupVideo, TIMELINE_ITEM, type GroupVideo, type VideoGroup } from './x.ts'
 
 // A card of the masonry: an item of X's list while the masonry is on.
-const CARD = `html.xnote-masonry ${TIMELINE_ITEM}`
+const CARD = `html.xrevamp-masonry ${TIMELINE_ITEM}`
 
 /**
  * Which video plays by itself in lanes: the one nearest the middle of the window, up and down
@@ -32,7 +32,7 @@ function percentInView(box: Element) {
  * video alone, the one nearestInLanes() picks; the others are reported just under the mark.
  */
 function playNearestInLanes() {
-  const videos = (group?: VideoGroup) => [...document.querySelectorAll('html.xnote-masonry ul.xnote-grid video')]
+  const videos = (group?: VideoGroup) => [...document.querySelectorAll('html.xrevamp-masonry ul.xrevamp-grid video')]
     .map(groupVideo).filter((video): video is GroupVideo => !!video && (!group || video.group === group))
   const pick = (list: GroupVideo[]) => {
     const shown = list.filter((video) => percentInView(video.box) >= video.threshold)
@@ -97,7 +97,7 @@ export function installHoverPlay(store: Store, preview: ReturnType<typeof instal
   HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
     const card = this.closest(CARD)
     if ((on() && preview.waitingForVideo(this)) || (card && (preview.isOpen() || (on() && card !== current?.deref())))) {
-      return Promise.reject(new DOMException('xnote: videos play under the pointer', 'NotAllowedError'))
+      return Promise.reject(new DOMException('X-Revamp: videos play under the pointer', 'NotAllowedError'))
     }
     return play.call(this)
   }

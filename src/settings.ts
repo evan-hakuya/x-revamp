@@ -45,7 +45,7 @@ export const defaults = {
   hideListsNav: false,
   hideCommunitiesNav: false,
   hideSpacesNav: false,
-  hideXnoteNav: false, // only takes effect when the userscript manager's menu has the entry
+  hideXRevampNav: false, // only takes effect when the userscript manager's menu has the entry
   hideChatDrawer: true,
   hideViews: true,
   hideReplyButton: false,
@@ -109,7 +109,9 @@ export const defaults = {
 export type Settings = typeof defaults
 export type Store = ReturnType<typeof createStore>
 
-const KEY = 'xnote:settings'
+const KEY = 'xrevamp:settings'
+// The script was called xnote up to v0.7. shortcut: remove with the `hideXnoteNav` line below a few versions after v0.8
+const OLD_KEY = 'xnote:settings'
 
 /** The master switches of the settings window, which are no settings themselves: each sets these at once. */
 export const GROUPS = {
@@ -119,6 +121,7 @@ export const GROUPS = {
 // Switches of v0.5 and before that became several: their stored value goes to each of the new ones.
 const SPLIT: Record<string, readonly (keyof Settings)[]> = {
   ...GROUPS,
+  hideXnoteNav: ['hideXRevampNav'],
   hideSidebarContent: ['hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther'],
   hideExplore: ['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
 }
@@ -148,6 +151,8 @@ function read(storage: Pick<Storage, 'getItem'>): Settings {
 
 // shortcut: localStorage is lost when the user clears site data, move to GM storage if that hurts
 export function createStore(storage: Pick<Storage, 'getItem' | 'setItem'>) {
+  const old = storage.getItem(KEY) === null && storage.getItem(OLD_KEY)
+  if (old) storage.setItem(KEY, old)
   const values = read(storage)
   const listeners = new Set<(values: Settings) => void>()
   const notify = () => { for (const listener of listeners) listener(values) }
@@ -179,7 +184,7 @@ export function createStore(storage: Pick<Storage, 'getItem' | 'setItem'>) {
     load(text: string) {
       const parsed = JSON.parse(text)
       const { values: next, found } = pick(parsed)
-      if (!found || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not xnote settings')
+      if (!found || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not X-Revamp settings')
       Object.assign(values, next)
       save()
       return found

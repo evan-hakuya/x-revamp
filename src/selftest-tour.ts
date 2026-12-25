@@ -7,7 +7,7 @@ import { BUTTONS } from './share-image.ts'
 import { ACTIONS, FOCAL, findRouter, MEDIA_TILE, MEDIA_VIEWER, MENU, MENU_ITEM, MENU_TRIGGER, MORE, POST, postText, QUOTE, SIDEBAR, TIMELINE_ITEM } from './x.ts'
 
 // The pages the self-check goes through, and the checks that click. Only menus, popups, tabs and
-// xnote's own buttons are clicked: never an item of a menu of X, a like, a follow or a post (ADR-0001).
+// X-Revamp's own buttons are clicked: never an item of a menu of X, a like, a follow or a post (ADR-0001).
 
 /** The switches only a person can check: this one hands a file to another program. */
 export const PLAYBOOK: Switch[] = ['downloadExternal', 'debugLog']
@@ -46,7 +46,7 @@ async function until<T>(test: () => T | null | undefined | false, ms = 8000): Pr
 }
 
 /**
- * A click as a person makes it, the press first: xnote keeps the feed in place, for up to a minute
+ * A click as a person makes it, the press first: X-Revamp keeps the feed in place, for up to a minute
  * after a load, until the user touches the page.
  */
 function press(element: HTMLElement | null | undefined) {
@@ -54,9 +54,9 @@ function press(element: HTMLElement | null | undefined) {
   element?.click()
 }
 
-/** The posts of the timeline on screen or near it, the ones in the window first. Entries that xnote can hide are left out. */
+/** The posts of the timeline on screen or near it, the ones in the window first. Entries that X-Revamp can hide are left out. */
 function cards() {
-  const posts = all(`${TIMELINE_ITEM}:not([data-xnote]:not([data-xnote=""]))`)
+  const posts = all(`${TIMELINE_ITEM}:not([data-xrevamp]:not([data-xrevamp=""]))`)
     .filter((li) => li.offsetHeight > 0)
     .map((li) => li.querySelector<HTMLElement>(POST))
     .filter((post): post is HTMLElement => post !== null)
@@ -76,7 +76,7 @@ async function openMenu(trigger: HTMLElement | null) {
   opened = trigger
   trigger.click()
   const menu = await until(() => document.querySelector(MENU)?.querySelector('[role="menuitem"]') && document.querySelector(MENU), 3000)
-  await sleep(300) // xnote adds its items on the next page check
+  await sleep(300) // X-Revamp adds its items on the next page check
   return menu
 }
 async function closeMenu() {
@@ -121,7 +121,7 @@ export async function visit(stop: Stop): Promise<Outcome> {
 async function back(path: string) {
   if (location.pathname === path) return
   history.back()
-  await until(() => location.pathname === path && !document.querySelector('#xnote-backdrop, #xnote-cover') && postsReady(), 12000)
+  await until(() => location.pathname === path && !document.querySelector('#xrevamp-backdrop, #xrevamp-cover') && postsReady(), 12000)
   await sleep(500)
 }
 /** Clicks the text of a post, waits for what opens, looks at it, and goes back. */
@@ -137,17 +137,17 @@ async function onPost(post: HTMLElement | null, ready: () => Element | false | n
   return note
 }
 const postPage = () => /\/status\/\d+$/.test(location.pathname) && document.querySelector(FOCAL)
-const isSheet = () => document.documentElement.classList.contains('xnote-sheet') && document.querySelector('#xnote-cover') !== null
+const isSheet = () => document.documentElement.classList.contains('xrevamp-sheet') && document.querySelector('#xrevamp-cover') !== null
 
 /** Opens the share window of a post, looks at the picture, and closes it. */
 async function inShare(post: HTMLElement | null, look: (picture: HTMLElement) => Outcome): Promise<Outcome> {
   if (!post) return 'skip'
   await openMenu(caretOf(post))
-  const item = document.querySelector<HTMLElement>('.xnote-share-item')
+  const item = document.querySelector<HTMLElement>('.xrevamp-share-item')
   if (!item) return (await closeMenu(), 'no item in the menu')
   item.click()
-  const dialog = await until(() => document.querySelector<HTMLDialogElement>('dialog.xnote-share[open]'), 3000)
-  const picture = dialog?.querySelector<HTMLElement>('.xnote-share-card')
+  const dialog = await until(() => document.querySelector<HTMLDialogElement>('dialog.xrevamp-share[open]'), 3000)
+  const picture = dialog?.querySelector<HTMLElement>('.xrevamp-share-card')
   const note = picture ? look(picture) : 'the window did not open'
   dialog?.close()
   await until(() => !document.querySelector(MENU), 2000)
@@ -171,7 +171,7 @@ async function scrollDown(screens: number) {
     scrollBy(0, innerHeight * 0.8)
     await sleep(500)
   }
-  await sleep(1500) // images load, and xnote notes the place once the page is still
+  await sleep(1500) // images load, and X-Revamp notes the place once the page is still
 }
 /** How far a post is from where it was, once it has settled. */
 async function moved(place: { id: string; offset: number }, most: number, ms: number): Promise<Outcome> {
@@ -203,7 +203,7 @@ export function interactions(store: Store): Check[] {
       name: label('sheetCollapse'),
       when: home,
       switch: 'sheetCollapse',
-      run: (on) => onPost(card(isText), postPage, () => ((document.querySelector('main .xnote-collapsed') !== null) === on ? null : `folded: ${!on}`)),
+      run: (on) => onPost(card(isText), postPage, () => ((document.querySelector('main .xrevamp-collapsed') !== null) === on ? null : `folded: ${!on}`)),
     },
     {
       name: 'popup: the feed stays in place',
@@ -232,12 +232,12 @@ export function interactions(store: Store): Check[] {
       run: async (on) => {
         const tile = card(hasPhoto)?.querySelector(MEDIA_TILE)
         if (!tile) return 'skip'
-        // xnote's listener was added first; what it lets through must not reach X, which would open a tab.
+        // X-Revamp's listener was added first; what it lets through must not reach X, which would open a tab.
         const stop = (event: Event) => (event.preventDefault(), event.stopImmediatePropagation())
         addEventListener('click', stop, true)
         tile.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
         removeEventListener('click', stop, true)
-        const dialog = document.querySelector<HTMLDialogElement>('dialog.xnote-media-preview')
+        const dialog = document.querySelector<HTMLDialogElement>('dialog.xrevamp-media-preview')
         dialog?.close()
         await sleep(200)
         return (dialog !== null) === on ? null : `enlarged: ${dialog !== null}`
@@ -249,7 +249,7 @@ export function interactions(store: Store): Check[] {
       switch: 'shareImage',
       run: async (on) => {
         if (!(await openMenu(caretOf(document.querySelector(FOCAL) ?? card(() => true))))) return 'the menu did not open'
-        const item = document.querySelector(`${MENU} .xnote-share-item`)
+        const item = document.querySelector(`${MENU} .xrevamp-share-item`)
         await closeMenu()
         return (item !== null) === on ? null : `in the menu: ${item !== null}`
       },
@@ -261,7 +261,7 @@ export function interactions(store: Store): Check[] {
         const buttons = [...(card(() => true)?.querySelectorAll<HTMLElement>(`${ACTIONS} ${MENU_TRIGGER}`) ?? [])]
         for (const button of buttons) {
           const menu = await openMenu(button)
-          const ours = menu?.querySelector('.xnote-share-item, .xnote-dl-item')
+          const ours = menu?.querySelector('.xrevamp-share-item, .xrevamp-dl-item')
           await closeMenu()
           if (ours) return `${button.getAttribute('aria-label')}: ${ours.textContent}`
         }
@@ -283,14 +283,14 @@ export function interactions(store: Store): Check[] {
       name: label('shareAllImages'),
       when: at('home', 'following', 'list', 'profile', 'search'),
       switch: 'shareAllImages',
-      run: (on) => inShare(card(hasPhotos), (picture) => ((picture.querySelector('.xnote-share-all') !== null) === on ? null : `all: ${!on}`)),
+      run: (on) => inShare(card(hasPhotos), (picture) => ((picture.querySelector('.xrevamp-share-all') !== null) === on ? null : `all: ${!on}`)),
     },
     {
       name: label('shareAllColumn'),
       when: at('home', 'following', 'list', 'profile', 'search'),
       switch: 'shareAllColumn',
       given: { shareAllImages: true },
-      run: (on) => inShare(card(hasPhotos), (picture) => ((picture.querySelector('.xnote-share-all.column') !== null) === on ? null : `column: ${!on}`)),
+      run: (on) => inShare(card(hasPhotos), (picture) => ((picture.querySelector('.xrevamp-share-all.column') !== null) === on ? null : `column: ${!on}`)),
     },
     {
       name: label('menuNormalFont'),
@@ -319,12 +319,12 @@ export function interactions(store: Store): Check[] {
       when: at('article'),
       covers: 'articleTocPinned',
       run: async () => {
-        const toc = document.querySelector('.xnote-toc-page')
+        const toc = document.querySelector('.xrevamp-toc-page')
         const pin = toc?.querySelector<HTMLElement>('button[aria-pressed]')
         if (!toc || !pin) return 'no contents beside the article'
         for (const wanted of [!store.get().articleTocPinned, store.get().articleTocPinned]) {
           pin.click()
-          if (toc.classList.contains('xnote-toc-open') !== wanted) return `pinned: ${!wanted}`
+          if (toc.classList.contains('xrevamp-toc-open') !== wanted) return `pinned: ${!wanted}`
         }
         return null
       },
@@ -333,8 +333,8 @@ export function interactions(store: Store): Check[] {
       name: 'settings window',
       when: home,
       run: async () => {
-        document.querySelector<HTMLElement>('#xnote-entry')?.click()
-        const dialog = await until(() => document.querySelector<HTMLDialogElement>('dialog#xnote-panel[open]'), 2000)
+        document.querySelector<HTMLElement>('#xrevamp-entry')?.click()
+        const dialog = await until(() => document.querySelector<HTMLDialogElement>('dialog#xrevamp-panel[open]'), 2000)
         if (!dialog) return 'it did not open'
         const heading = dialog.querySelector('h2')!
         const back = dialog.querySelector<HTMLElement>('header button')!
@@ -350,11 +350,11 @@ export function interactions(store: Store): Check[] {
             }
           }
           // A page behind a › row: it opens with its title and a back button, and back returns.
-          const drill = [...dialog.querySelectorAll<HTMLElement>('main .xnote-drill')].find((row) => row.offsetHeight > 0)
+          const drill = [...dialog.querySelectorAll<HTMLElement>('main .xrevamp-drill')].find((row) => row.offsetHeight > 0)
           if (!drill) return null
           const title = heading.textContent
           drill.click()
-          const rows = [...dialog.querySelectorAll<HTMLElement>('main .xnote-open > label')].filter((row) => row.offsetHeight > 0)
+          const rows = [...dialog.querySelectorAll<HTMLElement>('main .xrevamp-open > label')].filter((row) => row.offsetHeight > 0)
           if (back.hidden || heading.textContent === title || !rows.length) return 'the page behind › did not open'
           back.click()
           return back.hidden && heading.textContent === title ? null : 'back did not return'
@@ -367,8 +367,8 @@ export function interactions(store: Store): Check[] {
       name: 'search popup',
       when: home,
       run: async () => {
-        const open = () => document.documentElement.classList.contains('xnote-spotlight')
-        document.querySelectorAll<HTMLElement>('#xnote-dock button')[0]?.click()
+        const open = () => document.documentElement.classList.contains('xrevamp-spotlight')
+        document.querySelectorAll<HTMLElement>('#xrevamp-dock button')[0]?.click()
         await sleep(500)
         const box = document.querySelector(`${SIDEBAR} form[role="search"]`)
         const note = !open() ? 'it did not open' : box && shown(box) ? null : 'no search box'
@@ -384,7 +384,7 @@ export function interactions(store: Store): Check[] {
         const place = topPost()
         if (!place) return 'skip'
         for (let i = 0; i < 2; i++) {
-          document.querySelector<HTMLElement>('.xnote-nav-toggle')?.click()
+          document.querySelector<HTMLElement>('.xrevamp-nav-toggle')?.click()
           await sleep(1200)
           if (i === 0 && offsetOf(place.id) === undefined) return 'narrow: the post is not on the page'
         }
@@ -396,7 +396,7 @@ export function interactions(store: Store): Check[] {
       when: home,
       run: async () => {
         if (scrollY < 100) await scrollDown(1)
-        press(document.querySelectorAll<HTMLElement>('#xnote-dock button')[1])
+        press(document.querySelectorAll<HTMLElement>('#xrevamp-dock button')[1])
         await sleep(500)
         return scrollY === 0 ? null : `at ${Math.round(scrollY)}px`
       },

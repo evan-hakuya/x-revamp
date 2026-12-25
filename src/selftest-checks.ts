@@ -47,10 +47,10 @@ export function checksFor(isBroken: () => boolean): Check[] {
     slow: true,
     run: (on) => {
       if (on && isBroken()) return 'the timeline virtualizer was not found'
-      const active = document.documentElement.classList.contains('xnote-masonry')
+      const active = document.documentElement.classList.contains('xrevamp-masonry')
       if (active !== on) return `masonry is ${active ? 'on' : 'off'}`
       if (!on) return null
-      const lanes = Number(document.querySelector<HTMLElement>('ul.xnote-grid')?.style.getPropertyValue('--xnote-lanes'))
+      const lanes = Number(document.querySelector<HTMLElement>('ul.xrevamp-grid')?.style.getPropertyValue('--xrevamp-lanes'))
       return lanes >= 1 ? null : 'no lanes on the list'
     },
   })
@@ -60,13 +60,13 @@ export function checksFor(isBroken: () => boolean): Check[] {
     when: onFeed,
     switch: key,
     run: (on) => {
-      const button = document.querySelectorAll('#xnote-dock > *')[index]
-      if (!button) return 'not found: #xnote-dock button'
+      const button = document.querySelectorAll('#xrevamp-dock > *')[index]
+      if (!button) return 'not found: #xrevamp-dock button'
       return shown(button) === on ? null : `shown: ${shown(button)}`
     },
   })
   return [
-    // X's marks that xnote finds its way by. One gone means X changed and xnote needs an update.
+    // X's marks that X-Revamp finds its way by. One gone means X changed and X-Revamp needs an update.
     { name: 'NAV', when: withNav, run: () => found(NAV) },
     { name: 'RAIL', when: withNav, run: () => found(RAIL) },
     { name: 'COMPOSE', when: withNav, run: () => found(COMPOSE) },
@@ -86,7 +86,7 @@ export function checksFor(isBroken: () => boolean): Check[] {
     // X's cards show no views since 2026-12 (docs/todo.md): skipped until they come back.
     { name: 'VIEWS', when: onFeed, run: () => (all(`${ACTIONS} ${VIEWS}`).length ? null : 'skip: X shows no views on its cards') },
     {
-      // xnote draws copies of X's icons; where X draws one too, they must still be the same.
+      // X-Revamp draws copies of X's icons; where X draws one too, they must still be the same.
       name: "X's icons",
       run: () => {
         const paths = (svg: Element) => [...svg.querySelectorAll('path')].map((path) => path.getAttribute('d')).join(' ')
@@ -110,9 +110,9 @@ export function checksFor(isBroken: () => boolean): Check[] {
         return !video ? 'skip' : groupVideo(video) ? null : "not found: X's group of videos"
       },
     },
-    { name: 'xnote entry', when: withNav, run: () => found('#xnote-entry') },
-    { name: 'nav toggle', when: withNav, run: () => found('.xnote-nav-toggle') },
-    { name: 'xnote dock', when: onFeed, run: () => found('#xnote-dock') },
+    { name: 'X-Revamp entry', when: withNav, run: () => found('#xrevamp-entry') },
+    { name: 'nav toggle', when: withNav, run: () => found('.xrevamp-nav-toggle') },
+    { name: 'X-Revamp dock', when: onFeed, run: () => found('#xrevamp-dock') },
 
     // What each switch does on this page.
     masonry('masonryHome', 'home'),
@@ -125,7 +125,7 @@ export function checksFor(isBroken: () => boolean): Check[] {
       when: onFeed,
       switch: 'wideLayout',
       slow: true,
-      run: (on) => (document.documentElement.classList.contains('xnote-wide') === on ? null : 'the page did not follow'),
+      run: (on) => (document.documentElement.classList.contains('xrevamp-wide') === on ? null : 'the page did not follow'),
     },
     {
       name: label('navNarrow'),

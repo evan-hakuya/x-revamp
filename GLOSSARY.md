@@ -1,6 +1,6 @@
-# xnote
+# X-Revamp
 
-xnote 调整 X 网页的功能和布局，并提供仿照 rednote 的浏览方式。
+X-Revamp 调整 X 网页的功能和布局，并提供仿照 rednote 的浏览方式。v0.7 及以前叫 xnote，ADR 里保留旧名。
 
 ## Language
 
@@ -19,7 +19,7 @@ _Avoid_: 切换、toggle、布尔项
 _Avoid_: 数值项、属性
 
 **总开关**:
-控制 xnote 整体是否生效的开关，关闭后 X 完全恢复原样。
+控制 X-Revamp 整体是否生效的开关，关闭后 X 完全恢复原样。
 _Avoid_: 主开关、全局开关
 
 ### 布局

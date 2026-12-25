@@ -3,7 +3,7 @@ import { addStyle, onPageChange } from './page.ts'
 // Immersive Translate draws its captions in this element, next to the video.
 const TRANSLATED = '#immersive-translate-caption-window'
 // X's player box. The slider is in the page only while the controls show.
-const PLAYER = '.xnote-on .isolate:has(> video)'
+const PLAYER = '.xrevamp-on .isolate:has(> video)'
 
 const CSS = `
 ${PLAYER}:has([role="slider"]) > ${TRANSLATED} { bottom: 60px !important; }
@@ -15,7 +15,7 @@ export function installCaptions() {
   addStyle(CSS)
   // It knows X's player box by the class `relative`, which the box in the viewer lacks.
   onPageChange(() => {
-    for (const video of document.querySelectorAll('.xnote-on [role="dialog"] .isolate.absolute:not(.relative) > video')) video.parentElement!.classList.add('relative')
+    for (const video of document.querySelectorAll('.xrevamp-on [role="dialog"] .isolate.absolute:not(.relative) > video')) video.parentElement!.classList.add('relative')
   })
 }
 

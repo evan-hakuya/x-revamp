@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `evan-hakuya/xnote` (use the `gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `evan-hakuya/x-revamp` (use the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

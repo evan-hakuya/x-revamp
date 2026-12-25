@@ -64,12 +64,12 @@ export function installFilters(store: Store) {
     for (const link of document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) {
       if (bird && link.href !== wanted) {
         // X's icons are URLs; any other data: icon is a browser's own badge, left alone
-        if (!link.href.startsWith('data:')) link.dataset.xnoteHref = link.href
+        if (!link.href.startsWith('data:')) link.dataset.xrevampHref = link.href
         else if (link.href !== BIRD_ICON && link.href !== BIRD_ICON_UNREAD) continue
         link.href = wanted
-      } else if (!bird && link.dataset.xnoteHref) {
-        link.href = link.dataset.xnoteHref
-        delete link.dataset.xnoteHref
+      } else if (!bird && link.dataset.xrevampHref) {
+        link.href = link.dataset.xrevampHref
+        delete link.dataset.xrevampHref
       }
     }
   }
@@ -90,7 +90,7 @@ export function installFilters(store: Store) {
     for (const item of document.querySelectorAll<HTMLElement>(ENTRY_ITEM)) {
       const entry = timelineEntry(item)
       const entryId = entry?.entry_id
-      if (!entryId || item.dataset.xnoteEntry === entryId) continue
+      if (!entryId || item.dataset.xrevampEntry === entryId) continue
       const restId = entryId.match(/^tweet-(\d+)$/)?.[1]
       const record = restId && source ? source.get(tweetRecordId(restId)) : null
       if (restId && !record) continue // not in the store yet
@@ -104,15 +104,15 @@ export function installFilters(store: Store) {
       // A module's own id says little: a promoted reply on a post page is "conversationthread-<id>", its item "…-promoted-tweet-…".
       const ids = [entryId, ...(entry?.content?.items ?? []).map((inner) => inner.entry_id)].join(' ')
       const { kinds, quoted: name } = kindsOf(ids, post)
-      item.dataset.xnoteEntry = entryId
-      item.dataset.xnote = kinds.join(' ')
-      if (name) item.dataset.xnoteQuote = name
-      else delete item.dataset.xnoteQuote
+      item.dataset.xrevampEntry = entryId
+      item.dataset.xrevamp = kinds.join(' ')
+      if (name) item.dataset.xrevampQuote = name
+      else delete item.dataset.xrevampQuote
     }
 
     // X measures an entry when it mounts, so one that a switch hides or shows later keeps its old
     // space. Hand X the height it has now; a hidden one gets minus the gap, so it takes no gap either.
-    const marked = document.querySelectorAll<HTMLElement>(`${ENTRY_ITEM}:is([data-xnote]:not([data-xnote=""]), [data-xnote-quote]), html.xnote-explore ${TIMELINE_ITEM}`)
+    const marked = document.querySelectorAll<HTMLElement>(`${ENTRY_ITEM}:is([data-xrevamp]:not([data-xrevamp=""]), [data-xrevamp-quote]), html.xrevamp-explore ${TIMELINE_ITEM}`)
     const lists = new Map<Element, Virtualizer | null>() // by <ul>: the page's list and the viewer's have their own
     for (const item of marked) {
       const ul = item.parentElement!

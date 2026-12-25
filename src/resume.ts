@@ -8,7 +8,7 @@ import { findVirtualizer, nearEndOf, POST, timelineEntries, TIMELINE_ITEM } from
 declare const unsafeWindow: Window | undefined
 
 /**
- * Refresh keeps the timeline: xnote keeps a copy of what X loaded for a home timeline. After a
+ * Refresh keeps the timeline: X-Revamp keeps a copy of what X loaded for a home timeline. After a
  * page load X asks for that timeline anew as usual, but gets the copy in place of the answer
  * (ADR-0003). The posts of the answer wait: when X asks for newer posts from the copy's top
  * cursor, as it does by itself, they join X's answer, so X shows them behind its own
@@ -181,7 +181,7 @@ export function dropKnown(json: any, known: { entry_id?: string }[]) {
 }
 
 // IndexedDB, because a copy of a timeline is far larger than localStorage allows.
-const DB = 'xnote'
+const DB = 'xrevamp'
 const STORE = 'timelines'
 function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {

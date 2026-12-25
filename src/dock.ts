@@ -20,14 +20,14 @@ const DROPDOWN = '[data-slot="xds-combobox-content"]'
 // the classes of X's Grok button, so they follow X's look and theme; hiding Grok or the chat drawer
 // lets them move down. The tooltip is X's: black at 80%, white 11px text.
 const CSS = `
-#xnote-dock { display: contents; }
+#xrevamp-dock { display: contents; }
 /* shortcut: without X's column (not seen when logged in) the buttons stand alone and unstyled; copy
    the old own style back if that page turns up. */
-body > #xnote-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; gap: 12px; }
-#xnote-dock[hidden], #xnote-dock > [hidden] { display: none; }
+body > #xrevamp-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; gap: 12px; }
+#xrevamp-dock[hidden], #xrevamp-dock > [hidden] { display: none; }
 /* X's frame clips what overflows it; the tooltip sits outside. */
-#xnote-dock > div { overflow: visible; cursor: pointer; }
-#xnote-dock button:hover::after {
+#xrevamp-dock > div { overflow: visible; cursor: pointer; }
+#xrevamp-dock button:hover::after {
   content: attr(aria-label); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
   padding: 4px 8px; border-radius: 16px; background: rgba(0, 0, 0, 0.8); color: #fff;
   font: 11px/12px TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: nowrap; pointer-events: none;
@@ -35,35 +35,35 @@ body > #xnote-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; di
 /* Search: X's own search box of the sidebar, with its recent searches and suggestions, shown in the
    middle of the window. The sidebar becomes the dimmed backdrop; the rest of it stays invisible.
    The class twice outweighs the masonry, which hides the sidebar. */
-html.xnote-spotlight.xnote-spotlight ${SIDEBAR} {
+html.xrevamp-spotlight.xrevamp-spotlight ${SIDEBAR} {
   display: flex !important; position: fixed !important; inset: 0 !important; width: auto !important; max-width: none !important;
   height: auto !important; margin: 0 !important; padding: 0 !important; z-index: 1000 !important; background: rgba(0, 0, 0, 0.4);
 }
-html.xnote-spotlight.xnote-spotlight ${SIDEBAR} > * { visibility: hidden; }
-html.xnote-spotlight.xnote-spotlight ${SIDEBAR} form[role="search"] {
+html.xrevamp-spotlight.xrevamp-spotlight ${SIDEBAR} > * { visibility: hidden; }
+html.xrevamp-spotlight.xrevamp-spotlight ${SIDEBAR} form[role="search"] {
   visibility: visible; position: fixed !important; top: 15vh; left: 50%; width: min(600px, 90vw); transform: translateX(-50%);
   background: Canvas; border-radius: 22px; /* X's box is see-through */
 }
 /* The box and the dropdown below it are one card: the box keeps its round top, the dropdown
    continues it with the same round bottom, a line between them. Its scroll bar squares its
    corners, so it is clipped to that shape. */
-html.xnote-spotlight:has(${DROPDOWN}) ${SIDEBAR} form[role="search"],
-html.xnote-spotlight:has(${DROPDOWN}) ${SIDEBAR} [data-slot="xds-combobox-input-group"] {
+html.xrevamp-spotlight:has(${DROPDOWN}) ${SIDEBAR} form[role="search"],
+html.xrevamp-spotlight:has(${DROPDOWN}) ${SIDEBAR} [data-slot="xds-combobox-input-group"] {
   border-radius: 22px 22px 0 0 !important; box-shadow: none !important; border-color: transparent !important;
 }
-html.xnote-spotlight ${DROPDOWN} {
+html.xrevamp-spotlight ${DROPDOWN} {
   margin-top: -8px; border-radius: 0 0 22px 22px !important; clip-path: inset(0 round 0 0 22px 22px); box-shadow: none !important; background: Canvas !important;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 /* Its positioner sits below the backdrop otherwise. */
-html.xnote-spotlight :has(> ${DROPDOWN}) { z-index: 1001 !important; }
+html.xrevamp-spotlight :has(> ${DROPDOWN}) { z-index: 1001 !important; }
 `
 
 /** Back to top and refresh, at the bottom right of the timelines. */
 export function installDock(store: Store, resume: Resume) {
   addStyle(CSS)
   const dock = document.createElement('div')
-  dock.id = 'xnote-dock'
+  dock.id = 'xrevamp-dock'
   const button = (icon: string, label: string, run: () => void) => {
     const frame = document.createElement('div')
     frame.dataset.closed = '' // X sizes its closed windows to a 52px circle
@@ -80,17 +80,17 @@ export function installDock(store: Store, resume: Resume) {
   let searchPath = ''
   let onFeed = false
   const closeSearch = () => {
-    if (!root.classList.contains('xnote-spotlight')) return
-    root.classList.remove('xnote-spotlight')
+    if (!root.classList.contains('xrevamp-spotlight')) return
+    root.classList.remove('xrevamp-spotlight')
     ;(document.activeElement as HTMLElement | null)?.blur()
   }
   const search = button(SEARCH, t('search'), () => {
-    if (root.classList.contains('xnote-spotlight')) return closeSearch()
+    if (root.classList.contains('xrevamp-spotlight')) return closeSearch()
     const input = document.querySelector<HTMLInputElement>(`${SIDEBAR} ${SEARCH_INPUT}`)
     // X shows no sidebar in a narrow window: its Explore page has the search box then.
     if (!input) return document.querySelector<HTMLElement>(`${NAV} a[href="/explore"]`)?.click()
     searchPath = location.pathname + location.search
-    root.classList.add('xnote-spotlight')
+    root.classList.add('xrevamp-spotlight')
     input.focus()
   })
   // A click anywhere but the box and its dropdown closes it. The search button closes it itself.
@@ -129,8 +129,8 @@ export function installDock(store: Store, resume: Resume) {
     if (location.pathname + location.search !== searchPath) closeSearch()
     const kind = feedKind(pagePath())
     const values = store.get()
-    // Over a feed (X's media viewer, xnote's popup of a post) the buttons stay, under the dimming like X's.
-    if (kind !== 'keep' && !root.classList.contains('xnote-sheet')) onFeed = kind !== null
+    // Over a feed (X's media viewer, X-Revamp's popup of a post) the buttons stay, under the dimming like X's.
+    if (kind !== 'keep' && !root.classList.contains('xrevamp-sheet')) onFeed = kind !== null
     search.parentElement!.hidden = !values.dockSearch
     top.parentElement!.hidden = !values.dockTop
     refresh.parentElement!.hidden = !values.dockRefresh

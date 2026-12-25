@@ -21,4 +21,4 @@ export const X_ICONS = {
 export type XIcon = keyof typeof X_ICONS
 
 /** An icon of X as an <svg>, in the size of the text, like X's own. */
-export const xIcon = (name: XIcon) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-xnote-icon="${name}">${X_ICONS[name]}</svg>`
+export const xIcon = (name: XIcon) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-xrevamp-icon="${name}">${X_ICONS[name]}</svg>`

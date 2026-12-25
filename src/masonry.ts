@@ -15,39 +15,39 @@ const switchFor = {
 // X's page is a centred box that sets the main column's width in a variable; the sidebar is an
 // aside next to <main>. On a masonry page the main column takes the sidebar's place too.
 const CSS = `
-html.xnote-masonry body > div:has(main) { --x-main-column-width: 100% !important; }
-html.xnote-masonry.xnote-wide body > div:has(main) { max-width: none !important; }
-html.xnote-masonry :has(> main) > aside { display: none !important; }
-html.xnote-masonry main { --x-timeline-max-width: none; }
+html.xrevamp-masonry body > div:has(main) { --x-main-column-width: 100% !important; }
+html.xrevamp-masonry.xrevamp-wide body > div:has(main) { max-width: none !important; }
+html.xrevamp-masonry :has(> main) > aside { display: none !important; }
+html.xrevamp-masonry main { --x-timeline-max-width: none; }
 /* A banner is 3:1 of its width: keep the height it has at X's 600px. */
-html.xnote-masonry ${BANNER} { aspect-ratio: auto; height: 200px; }
-html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); }
-/* X places each item from its virtualizer's lane; xnote only gives the lane its left and width. */
-ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
+html.xrevamp-masonry ${BANNER} { aspect-ratio: auto; height: 200px; }
+html.xrevamp-masonry div:has(> ul.xrevamp-grid) { padding-inline: var(--xrevamp-gap); }
+/* X places each item from its virtualizer's lane; X-Revamp only gives the lane its left and width. */
+ul.xrevamp-grid { --xrevamp-column: calc((100% - (var(--xrevamp-lanes) - 1) * var(--xrevamp-gap)) / var(--xrevamp-lanes)); margin-top: var(--xrevamp-gap) !important; }
 /* X sizes the list to its shortest lane (keepLanes): the longer lanes run on below it by this much. */
-ul.xnote-grid { margin-bottom: var(--xnote-overhang, 0px); }
-ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
-ul.xnote-grid > li[data-key="${WIDE_ROW}"] { width: 100% !important; left: 0 !important; }
-ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
+ul.xrevamp-grid { margin-bottom: var(--xrevamp-overhang, 0px); }
+ul.xrevamp-grid > li[data-index] { width: var(--xrevamp-column) !important; left: calc(var(--xrevamp-lane, 0) * (var(--xrevamp-column) + var(--xrevamp-gap))) !important; }
+ul.xrevamp-grid > li[data-key="${WIDE_ROW}"] { width: 100% !important; left: 0 !important; }
+ul.xrevamp-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
 /* X's placeholder posts while a feed loads: the same cards in columns. CSS columns count them
    as columnsFor does: as many of at least the minimum width as fit. */
-html.xnote-masonry main [role="status"] > div:has(> * [class*="skeleton"]) {
-  columns: var(--xnote-card-min) auto; column-gap: var(--xnote-gap); padding: var(--xnote-gap) var(--xnote-gap) 0;
+html.xrevamp-masonry main [role="status"] > div:has(> * [class*="skeleton"]) {
+  columns: var(--xrevamp-card-min) auto; column-gap: var(--xrevamp-gap); padding: var(--xrevamp-gap) var(--xrevamp-gap) 0;
 }
-html.xnote-masonry main [role="status"] > div:has(> * [class*="skeleton"]) > * {
-  break-inside: avoid; margin-bottom: var(--xnote-gap); border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px;
+html.xrevamp-masonry main [role="status"] > div:has(> * [class*="skeleton"]) > * {
+  break-inside: avoid; margin-bottom: var(--xrevamp-gap); border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px;
 }
 /* A card is narrow: each button takes the width its count needs instead of an equal share, and
    its hover pill is 6px from the icon instead of 10px. The row overhangs the text by the same 6px
    (X: 8px), so the first icon still lines up with the text. */
-ul.xnote-grid ${ACTIONS} { margin-inline: -6px; width: calc(100% + 12px); }
-ul.xnote-grid ${ACTIONS} > div { flex: 0 1 auto; }
-ul.xnote-grid ${ACTIONS} :is(button, a) > span:has(> svg) { padding-inline: 6px; }
+ul.xrevamp-grid ${ACTIONS} { margin-inline: -6px; width: calc(100% + 12px); }
+ul.xrevamp-grid ${ACTIONS} > div { flex: 0 1 auto; }
+ul.xrevamp-grid ${ACTIONS} :is(button, a) > span:has(> svg) { padding-inline: 6px; }
 /* If it still runs out of room, drop the numbers that matter least: first the views, then the
    reposts. The icons always stay. Measured: every count fits in 310px, without the views in 275px. */
-ul.xnote-grid ${ACTIONS} { container-type: inline-size; }
-@container (width < 310px) { ul.xnote-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
-@container (width < 275px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
+ul.xrevamp-grid ${ACTIONS} { container-type: inline-size; }
+@container (width < 310px) { ul.xrevamp-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
+@container (width < 275px) { ul.xrevamp-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
 `
 
 type Lanes = { lanes: number; gap: number } | null
@@ -200,12 +200,12 @@ export function installMasonry(store: Store) {
     if (Date.now() < active.restoreUntil) {
       // X renders the list again with the lanes; this runs again then.
       if (seedPlacement(active.v, placements.get(active.path), active.lanes, active.restored)) return active.v.notify?.(false)
-    } else if (active.lanes > 1 && !document.documentElement.classList.contains('xnote-sheet') && pagePath() === active.path) {
+    } else if (active.lanes > 1 && !document.documentElement.classList.contains('xrevamp-sheet') && pagePath() === active.path) {
       placements.set(active.path, placementOf(active.v, active.lanes))
     }
     for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) {
       const lane = String(active.v.measurementsCache[Number(li.dataset.index)]?.lane ?? 0)
-      if (li.style.getPropertyValue('--xnote-lane') !== lane) li.style.setProperty('--xnote-lane', lane)
+      if (li.style.getPropertyValue('--xrevamp-lane') !== lane) li.style.setProperty('--xrevamp-lane', lane)
     }
     findAt()
   }
@@ -252,7 +252,7 @@ export function installMasonry(store: Store) {
       if (pagePath() !== column.path) return // on the way to another page: see sync
       const { cardMinWidth, cardGap } = store.get()
       const lanes = columnsFor(column.ul.clientWidth, cardMinWidth, cardGap)
-      column.ul.style.setProperty('--xnote-lanes', String(lanes))
+      column.ul.style.setProperty('--xrevamp-lanes', String(lanes))
       return column.run.fit(lanes, cardGap)
     }
     if (!active) return
@@ -265,7 +265,7 @@ export function installMasonry(store: Store) {
     width = active.ul.clientWidth
     // The list's width comes from CSS alone, so this does not change it.
     const lanes = columnsFor(active.ul.clientWidth, cardMinWidth, cardGap)
-    active.ul.style.setProperty('--xnote-lanes', String(lanes))
+    active.ul.style.setProperty('--xrevamp-lanes', String(lanes))
     if (lanes === active.lanes && cardGap === active.gap) return
     Object.assign(active, { lanes, gap: cardGap })
     last = { lanes, gap: cardGap }
@@ -280,9 +280,9 @@ export function installMasonry(store: Store) {
     resizes.disconnect()
     if (active) items.disconnect(), active.set(null)
     column?.run.stop()
-    ul.classList.remove('xnote-grid')
-    ul.style.removeProperty('--xnote-overhang')
-    for (const li of ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
+    ul.classList.remove('xrevamp-grid')
+    ul.style.removeProperty('--xrevamp-overhang')
+    for (const li of ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xrevamp-lane')
     active = column = null
     at = undefined
     width = hold = 0
@@ -298,34 +298,34 @@ export function installMasonry(store: Store) {
     const kind = feedKind(pagePath())
     const values = store.get()
     const root = document.documentElement
-    root.classList.toggle('xnote-wide', values.enabled && values.wideLayout)
-    // A layer above the feed, or xnote's popup of a post: X keeps the feed mounted behind it, so
+    root.classList.toggle('xrevamp-wide', values.enabled && values.wideLayout)
+    // A layer above the feed, or X-Revamp's popup of a post: X keeps the feed mounted behind it, so
     // its lanes stay; one lane meanwhile would size every card again and lose the place on return.
-    if (kind === 'keep' || root.classList.contains('xnote-sheet')) return
+    if (kind === 'keep' || root.classList.contains('xrevamp-sheet')) return
     // On the way to another page X keeps the feed until that page has loaded, then saves the feed's
     // sizes and scroll position for the way back. Turned to one lane or narrowed meanwhile, the
     // feed would be saved in one lane, and coming back X scrolls to that lane's place, far off.
     const current = active ?? column
     if (current && values.enabled && pagePath() !== current.path && current.ul.isConnected) return
-    root.style.setProperty('--xnote-gap', `${values.cardGap}px`)
-    root.style.setProperty('--xnote-card-min', `${values.cardMinWidth}px`)
+    root.style.setProperty('--xrevamp-gap', `${values.cardGap}px`)
+    root.style.setProperty('--xrevamp-card-min', `${values.cardMinWidth}px`)
     const wanted = values.enabled && kind !== null && values[switchFor[kind]]
     const ul = wanted ? document.querySelector<HTMLElement>(TIMELINE) : null
     if (ul && ul === current?.ul) return fit()
     stop()
     // X serves either list (ADR-0004, ADR-0005): its TanStack list in lanes, or its single column
-    // laid out by xnote. Only the single column's items have keys.
+    // laid out by X-Revamp. Only the single column's items have keys.
     const li = ul?.querySelector<HTMLElement>(':scope > li[data-key]') ?? (ul?.firstElementChild as HTMLElement | null | undefined)
     const v = li ? findVirtualizer(li) : null
     const list = li && !v && li.dataset.key ? findList(li) : null
     // X changed its internals: leave its single column (ADR-0004). Checked again on the next page.
-    if (li && !v && !list && !broken) console.warn('[xnote] masonry is off: the timeline list was not found')
+    if (li && !v && !list && !broken) console.warn('[X-Revamp] masonry is off: the timeline list was not found')
     broken = !!li && !v && !list
     // Wide before the list arrives, so the page does not jump.
-    root.classList.toggle('xnote-masonry', wanted && !broken)
+    root.classList.toggle('xrevamp-masonry', wanted && !broken)
     if (ul && list) {
       column = { ul, path: pagePath(), run: columnMasonry(ul, list, findList) }
-      ul.classList.add('xnote-grid')
+      ul.classList.add('xrevamp-grid')
       resizes.observe(ul)
       return fit()
     }
@@ -333,12 +333,12 @@ export function installMasonry(store: Store) {
     interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
     if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace, (px) => {
       const value = `${px}px`
-      if (active?.v === v && active.ul.style.getPropertyValue('--xnote-overhang') !== value) active.ul.style.setProperty('--xnote-overhang', value)
+      if (active?.v === v && active.ul.style.getPropertyValue('--xrevamp-overhang') !== value) active.ul.style.setProperty('--xrevamp-overhang', value)
     }))
     const restoring = !placed.has(v)
     placed.add(v)
     active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1, path: pagePath(), restoreUntil: restoring ? Date.now() + 10000 : 0, restored: new Set() }
-    ul.classList.add('xnote-grid')
+    ul.classList.add('xrevamp-grid')
     items.observe(ul, { childList: true, subtree: true, attributeFilter: ['data-index'] })
     resizes.observe(ul)
     fit()

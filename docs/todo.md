@@ -1,5 +1,9 @@
 # 待办
 
+## 改名（xnote → X-Revamp）遗留
+
+- 几个版本后删掉旧设置的迁移：`settings.ts` 的 `OLD_KEY` 和 `hideXnoteNav`，以及 `settings.test.ts` 里对应的测试。同时可以清掉浏览器里的旧数据：localStorage 的 `xnote:settings`、`xnote:debuglog`，IndexedDB 的 `xnote`。
+
 ## 新版前端适配（ADR-0004）遗留
 
 - 浏览历史：刷新后 X 的「显示 N 推文」提示条。新版把待显示的新帖子放在 Relay 时间线记录的 `held_entries`，请求时机和提示条的标记都还没找到；所以副本显示后不会主动出现提示条，点开提示条也不会把新帖子记进副本（`react.ts` 的 `isNewPostsControl` 仍是旧标记）。
@@ -7,7 +11,7 @@
 - 图片右键：新版的媒体外面有 `xds-context-menu-trigger`，是 X 自己的右键菜单；旧版在原生右键菜单里加「下载」的那段（`media-download.ts` 第 2 部分）还没对上新版菜单。
 - 浏览量：2026-12-16 起 X 的帖子卡片不再显示浏览量（单列和瀑布流都没有），只有详情页主帖在时间后面有「N 浏览」链接。「隐藏浏览量」开关（`hideViews`）和「分享为图片」的浏览量选项（`shareViews`）先从界面上拿掉了，设置值和规则还在，自检的 VIEWS 检查先跳过。X 如果加回来，把它们放回 `panel.ts` 的 `subActions` 和 `share-image.ts`，VIEWS 检查改回找不到就失败；如果确认不会加回来：删掉开关、`masonry.ts` 里窄卡片隐藏浏览量数字的规则，以及「分享为图片」的浏览量选项，自检的 VIEWS 检查也要改。
 
-Control Panel for Twitter 里在所有者的配置中生效、但是 xnote 决定暂时不做的设置项。
+Control Panel for Twitter 里在所有者的配置中生效、但是 X-Revamp 决定暂时不做的设置项。
 括号里是它们在那个扩展里的配置名。想要其中某一项时，单独拿出来做。
 
 ## 与 ADR-0001 冲突，不做
@@ -39,7 +43,7 @@ Control Panel for Twitter 里在所有者的配置中生效、但是 xnote 决�
 
 ## 从未评估
 
-那个扩展 4.25.1 有、xnote 没有、上面各节也没有记录的设置项。
+那个扩展 4.25.1 有、X-Revamp 没有、上面各节也没有记录的设置项。
 它们在所有者的配置里是开还是关，没有确认过。想要其中某一项时，先在真实页面上确认它在当前的 X 上还有效。
 
 ### 时间线行为
@@ -47,7 +51,7 @@ Control Panel for Twitter 里在所有者的配置中生效、但是 xnote 决�
 - 默认打开「关注」时间线（`alwaysUseLatestTweets`）。
 - 隐藏「为你推荐」时间线（`hideForYouTimeline`）。
 - 停用主页时间线并重定向（`disableHomeTimeline`）。
-- 转推放到单独的标签页（`retweets` 的「分开」模式）。xnote 只有「隐藏转推」。
+- 转推放到单独的标签页（`retweets` 的「分开」模式）。X-Revamp 只有「隐藏转推」。
 - 引用推文的隐藏或分开（`quoteTweets`）。
 - 列表里的转推处理（`listRetweets`）。
 - 隐藏个人主页里的转推（`hideProfileRetweets`）。
@@ -66,7 +70,7 @@ Control Panel for Twitter 里在所有者的配置中生效、但是 xnote 决�
 - 隐藏「管理时间线」按钮（`hideManageTimelines`）。
 - 隐藏回复排序菜单（`hideSortRepliesMenu`）。
 - 导航栏密度（`navDensity`）。
-- 侧栏分项：直播、推荐关注、今日新闻、有什么新鲜事、相关的人（`hideLiveBroadcasts`、`hideSuggestedFollows`、`hideTodaysNews`、`hideWhatsHappening`、`showRelevantPeople`）。xnote 现在是整个侧栏一起隐藏。
+- 侧栏分项：直播、推荐关注、今日新闻、有什么新鲜事、相关的人（`hideLiveBroadcasts`、`hideSuggestedFollows`、`hideTodaysNews`、`hideWhatsHappening`、`showRelevantPeople`）。X-Revamp 现在是整个侧栏一起隐藏。
 
 ### 推文和按钮
 
@@ -88,11 +92,11 @@ Control Panel for Twitter 里在所有者的配置中生效、但是 xnote 决�
 - 内容占满宽度（`fullWidthContent`）。
 - 恢复旧版个人主页标签（`revertProfileTabs`）。
 - 自定义 CSS（`customCss`）。
-- 发推按钮和关注按钮跟随账号的主题色：xnote 的「经典推特风格」固定用经典蓝。
+- 发推按钮和关注按钮跟随账号的主题色：X-Revamp 的「经典推特风格」固定用经典蓝。
 
 ### 不需要做
 
-- 只在手机版生效的 3 项（`hideLiveBroadcastBar`、`hideMessagesBottomNavItem`、`preventNextVideoAutoplay`）：xnote 只做桌面端。
+- 只在手机版生效的 3 项（`hideLiveBroadcastBar`、`hideMessagesBottomNavItem`、`preventNextVideoAutoplay`）：X-Revamp 只做桌面端。
 
 ## 在所有者的配置里本来就不生效，不需要做
 
